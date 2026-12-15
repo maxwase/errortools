@@ -471,8 +471,24 @@ mod tests {
         let mut e = ManyErrors::<&str, Inner>::new();
         e.push_node(("tuple", Inner::A));
         e.push_node(WithContext::new("pair", Inner::B));
-        e.push_node(Subgroup::new("group", ManyErrors::new()));
+        let mut inner = ManyErrors::new();
+        inner.push("x", Inner::A);
+        e.push_node(Subgroup::new("group", inner));
         assert_eq!(e.len(), 3);
+    }
+
+    /// Pushes an empty group through `push_node`, `push_group`, `extend` and `into_group`; none of them adds a node, so the aggregate stays empty.
+    #[test]
+    fn test_empty_groups_are_skipped() {
+        use crate::many_errors::Subgroup;
+
+        let mut e = ManyErrors::<&str, Inner>::new();
+        e.push_node(Subgroup::new("a", ManyErrors::new()));
+        e.push_group("b", ManyErrors::new());
+        e.extend([Node::Group(Subgroup::new("c", ManyErrors::new()))]);
+        assert!(e.is_empty());
+        assert!(e.into_result(()).is_ok());
+        assert!(ManyErrors::<&str, Inner>::new().into_group("d").is_empty());
     }
 
     #[test]

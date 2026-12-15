@@ -205,7 +205,15 @@ impl fmt::Write for TrackWritten<'_, '_> {
 #[cfg(test)]
 pub(super) mod test_helpers {
     use crate::ManyErrors;
+    use crate::many_errors::{Node, Subgroup};
     use crate::tests::{Inner, Mid};
+
+    /// An aggregate holding one group `"g"` with no errors. Builders skip
+    /// empty groups, so this one is assembled from the enum variants directly,
+    /// the way a group emptied after the fact looks.
+    pub fn empty_group() -> ManyErrors<&'static str, Inner> {
+        ManyErrors::One(Node::Group(Subgroup::new("g", ManyErrors::new())))
+    }
 
     pub fn two_leaves() -> ManyErrors<&'static str, Inner> {
         let mut e = ManyErrors::new();

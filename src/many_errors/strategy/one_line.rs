@@ -162,7 +162,7 @@ where
 #[cfg(test)]
 mod tests {
     use crate::ManyErrors;
-    use crate::many_errors::strategy::test_helpers::{two_leaves, with_chain};
+    use crate::many_errors::strategy::test_helpers::{empty_group, two_leaves, with_chain};
     use crate::tests::{Inner, Mid};
 
     /// `{leaf, group{x, y}}` — the standard nested fixture, leaf first.
@@ -227,8 +227,7 @@ mod tests {
 
     #[test]
     fn test_joined_empty_group() {
-        let mut outer = ManyErrors::<&str, Inner>::new();
-        outer.push_group("g", ManyErrors::new());
+        let outer = empty_group();
         assert_eq!(outer.one_line().to_string(), "g (no errors)");
     }
 
@@ -279,8 +278,7 @@ mod tests {
 
     #[test]
     fn test_summary_empty_group() {
-        let mut outer = ManyErrors::<&str, Inner>::new();
-        outer.push_group("g", ManyErrors::new());
+        let outer = empty_group();
         assert_eq!(outer.to_string(), "g (no errors)");
     }
 

@@ -17,7 +17,7 @@ when a second error arrives.
 | `ManyErrors::collect_results(pairs)` | `(C, Result<T, E>)` pairs into `Result<Vec<T>, Self>`; consumes all input |
 | `pairs.collect::<ManyErrors<_, _>>()` | from `(C, E)`, `(C, Result<T, E>)`, `WithContext`, or `Node` items; also `extend` |
 | `push(c, e)`, `push_result(c, result)`, `push_some(c, option)` | append one leaf (the latter two only on `Err` / `Some`) |
-| `push_group(label, sub)`, `sub.into_group(label)` | nest an aggregate under a label |
+| `push_group(label, sub)`, `sub.into_group(label)` | nest an aggregate under a label; an empty `sub` adds nothing |
 | `a + b`, `a += (c, result)` | merge two aggregates, or add a leaf |
 | `into_result(ok)` | `Ok(ok)` when empty, else `Err(self)` |
 | `err()` | `None` when empty, else `Some(self)` |

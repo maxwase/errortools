@@ -235,7 +235,7 @@ mod tests {
     use crate::{
         FormattedRef, ManyErrors,
         connectors::{Ascii, Unicode},
-        many_errors::strategy::test_helpers::{two_leaves, with_chain},
+        many_errors::strategy::test_helpers::{empty_group, two_leaves, with_chain},
         tests::Inner,
     };
 
@@ -260,8 +260,7 @@ mod tests {
 
     #[test]
     fn test_tree_empty_group() {
-        let mut outer = ManyErrors::<&str, Inner>::new();
-        outer.push_group("g", ManyErrors::new());
+        let outer = empty_group();
         assert_eq!(outer.tree().to_string(), "g: no errors");
     }
 

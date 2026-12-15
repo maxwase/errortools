@@ -41,6 +41,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** `Iter`, `IterMut` and `IntoIter` are no longer exported at the crate root; they stay under `many_errors`.
 - **Breaking:** `path_display` is a private module; `DisplayPath` is exported at the crate root only. `many_errors` no longer re-exports `Ascii`, `Unicode`, `Connectors` and `TreeConnectors`.
 - A group label that renders empty (e.g. `GF = Empty`) no longer leaves a stray `" "` or `": "` before the group's errors, in `Display` and in every aggregate strategy.
+- **Breaking:** `push_group`, `into_group`, `push_node` and `FromIterator`/`Extend` of `Node` skip a group with no errors, so a sub-aggregate that collected nothing no longer counts as a failure. `into_group` on an empty aggregate returns an empty aggregate.
+- `List` and `Bullets` re-indent multiline content to the column right after the row marker, so continuation lines align under the text of `1. `, `10. ` and `• ` rows.
+- Tuple strategies render each element through a fresh formatter: width, precision and fill flags of the outer formatter no longer pad or truncate every field separately.
 - `Suggestion` formats any `E: Suggest`; the `E: Error` bound is gone.
 - The `Error` impls and rendering of `WithContext`, `ManyErrors`, `Node` and `Subgroup` no longer require `E: 'static`.
 - `DisplaySwapDebug::new` is a `const fn`, like the constructors of the other wrappers. `Formatted`, `FormattedRef`, `MainError`, `DisplaySwapDebug` and `WithContext` are `#[must_use]`.

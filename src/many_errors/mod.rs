@@ -304,6 +304,10 @@ impl<C, E, GC, F, GF> ManyErrors<C, E, GC, F, GF> {
     /// let mut outer = ManyErrors::new();
     /// outer.push_group("region", inner);
     /// assert_eq!(outer.len(), 1);
+    ///
+    /// // An empty aggregate adds nothing.
+    /// outer.push_group("quiet", ManyErrors::new());
+    /// assert_eq!(outer.len(), 1);
     /// ```
     pub fn push_group(&mut self, context: GC, errors: Self) {
         self.push_node(Node::Group(Subgroup::new(context, errors)));
@@ -313,7 +317,7 @@ impl<C, E, GC, F, GF> ManyErrors<C, E, GC, F, GF> {
     ///
     /// Builder-style complement to [`push_group`](Self::push_group): instead of
     /// attaching a child to an existing parent, this creates the parent and
-    /// returns it.  Empty `self` produces a group with zero leaves.
+    /// returns it. Empty `self` stays empty: no group is created.
     ///
     /// # Example
     /// ```
@@ -336,13 +340,19 @@ impl<C, E, GC, F, GF> ManyErrors<C, E, GC, F, GF> {
     /// Accepts anything convertible into a [`Node`]: a `(C, E)` pair, a
     /// [`WithContext`], a [`Subgroup`], or a `Node` itself — the general form
     /// behind [`push`](Self::push) / [`push_group`](Self::push_group).
+    ///
+    /// A group with no errors is skipped, so it never counts as a failure.
     pub fn push_node(&mut self, node: impl Into<Node<C, E, GC, F, GF>>) {
+        let node = node.into();
+        if matches!(&node, Node::Group(g) if g.errors.is_empty()) {
+            return;
+        }
         let prev = core::mem::take(self);
         *self = match prev {
-            Self::None => Self::One(node.into()),
-            Self::One(first) => Self::Many(vec![first, node.into()]),
+            Self::None => Self::One(node),
+            Self::One(first) => Self::Many(vec![first, node]),
             Self::Many(mut v) => {
-                v.push(node.into());
+                v.push(node);
                 Self::Many(v)
             }
         };
@@ -788,10 +798,12 @@ mod tests {
         two.extend([Inner::A, Inner::B]);
         let mut one = ErrorSet::<Inner>::new();
         one.push_error(Inner::B);
-        let mut errs = ErrorSet::<Inner>::new();
-        errs.push_group((), two);
-        errs.push_group((), one);
-        errs.push_group((), ErrorSet::new());
+        // The empty group is built from the variants directly: builders skip it.
+        let errs: ErrorSet<Inner> = ManyErrors::Many(vec![
+            Node::Group(Subgroup::new((), two)),
+            Node::Group(Subgroup::new((), one)),
+            Node::Group(Subgroup::new((), ErrorSet::new())),
+        ]);
 
         assert_eq!(
             errs.to_string(),
