@@ -9,17 +9,21 @@
 //! Every element writes unconditionally. Wrap a trailing pair in
 //! [`Then`](crate::separator::Then) to drop a separator whose right side
 //! turns out empty.
+//!
+//! Each element renders through a fresh formatter, so width, precision and
+//! other flags of the outer formatter do not reach the pieces (otherwise
+//! `{:>20}` would pad every field separately).
 
 use core::fmt;
 
-use crate::Format;
+use crate::{Format, FormattedRef};
 
 /// Implements [`Format<E>`] for one tuple arity; elements write left to right.
 macro_rules! impl_tuple_format {
     ($($T:ident),+) => {
         impl<E: ?Sized, $($T: Format<E>),+> Format<E> for ($($T,)+) {
             fn fmt(error: &E, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-                $($T::fmt(error, f)?;)+
+                $(write!(f, "{}", FormattedRef::<E, $T>::new(error))?;)+
                 Ok(())
             }
         }
@@ -65,6 +69,14 @@ mod tests {
         {
         }
         assert_oneline::<crate::tests::Error>();
+    }
+
+    /// Formats a `WithContext` (a `Colon` tuple) with `{:>12}` and `{:.1}`; the flags reach no field, so nothing is padded or truncated piecewise.
+    #[test]
+    fn test_outer_flags_do_not_reach_pieces() {
+        let w = crate::WithContext::<_, _>::new("ctx", Inner::A);
+        assert_eq!(std::format!("{w:>12}"), "ctx: InnerA");
+        assert_eq!(std::format!("{w:.1}"), "ctx: InnerA");
     }
 
     #[test]

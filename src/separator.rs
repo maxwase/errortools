@@ -257,10 +257,9 @@ mod tests {
         );
     }
 
-    /// Outer width flags reach a plain tuple element but not the right side
-    /// of `Then`, which renders through a fresh formatter.
+    /// Formats a width-honouring strategy with `{:>4}` inside a plain tuple and on the right side of `Then`; both render through a fresh formatter, so neither is padded.
     #[test]
-    fn test_then_does_not_forward_width() {
+    fn test_tuple_and_then_do_not_forward_width() {
         /// Honours the outer width, like `Display` for `str` does.
         struct Padded;
         impl<E: ?Sized> Format<E> for Padded {
@@ -270,7 +269,7 @@ mod tests {
         }
 
         let in_tuple = format!("{:>4}", Formatted::<_, (Empty, Padded)>::new(Error::One));
-        assert_eq!(in_tuple, "   x");
+        assert_eq!(in_tuple, "x");
         let through_then = format!(
             "{:>4}",
             Formatted::<_, Then<Empty, Padded>>::new(Error::One)
