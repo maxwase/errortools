@@ -23,14 +23,20 @@ use super::marked::{Marker, draw_marked_many};
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct List;
 
-/// Numbered rows: top-level rows sit flush; a group's rows indent one unit
-/// past the group's content column.
+/// Numbered rows: top-level rows sit flush; a group's rows indent four
+/// columns past the group's marker.
 impl Marker for List {
     const TOP_ROW: usize = 0;
-    const GROUP_ROW_OFFSET: usize = 1;
+    const NEST: usize = 4;
 
-    fn write_marker(f: &mut fmt::Formatter<'_>, indent: usize, index: usize) -> fmt::Result {
-        write!(f, "\n{}{}. ", Repeat("  ", indent), index + 1)
+    fn write_marker(
+        f: &mut fmt::Formatter<'_>,
+        row: usize,
+        index: usize,
+    ) -> Result<usize, fmt::Error> {
+        let number = index + 1;
+        write!(f, "\n{}{number}. ", Repeat(" ", row))?;
+        Ok(row + number.ilog10() as usize + 1 + ". ".len())
     }
 }
 
@@ -41,8 +47,20 @@ impl_aggregate_format!(List, |errors, f| draw_marked_many::<Self, C, E, GC, F, G
 #[cfg(test)]
 mod tests {
     use crate::ManyErrors;
-    use crate::many_errors::strategy::test_helpers::{two_leaves, with_chain};
+    use crate::many_errors::strategy::test_helpers::{empty_group, two_leaves, with_chain};
     use crate::tests::Inner;
+
+    /// Pushes ten one-line leaves and an eleventh whose context spans two lines; the continuation aligns under the text after `11. `.
+    #[test]
+    fn test_list_multiline_aligns_after_wide_marker() {
+        let mut e = ManyErrors::<&str, Inner>::new();
+        for _ in 0..10 {
+            e.push("k", Inner::A);
+        }
+        e.push("l1\nl2", Inner::B);
+        let s = e.list().to_string();
+        assert!(s.ends_with("\n11. l1\n    l2: InnerB"), "got: {s}");
+    }
 
     #[test]
     fn test_list_empty() {
@@ -90,8 +108,7 @@ mod tests {
 
     #[test]
     fn test_list_empty_group() {
-        let mut outer = ManyErrors::<&str, Inner>::new();
-        outer.push_group("g", ManyErrors::new());
+        let outer = empty_group();
         assert_eq!(outer.list().to_string(), "g: no errors");
     }
 

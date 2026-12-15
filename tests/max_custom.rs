@@ -286,21 +286,21 @@ fn malformed_list() {
     let expected = "\
 2 errors:
 1. [us\teast#9]
-    (2 errors):
+     (2 errors):
     1. conf\tig
-      \t-> op
-      failed: fsync\t=> write\tfailed: disk
-      \tfull
+       \t-> op
+       failed: fsync\t=> write\tfailed: disk
+       \tfull
     2. net
-      work
-      \t-> op
-      failed: connect\t=> write\tfailed: disk
-      \tfull
+       work
+       \t-> op
+       failed: connect\t=> write\tfailed: disk
+       \tfull
 2. start
-  up
-  \t-> op
-  failed: load\t=> write\tfailed: disk
-  \tfull";
+   up
+   \t-> op
+   failed: load\t=> write\tfailed: disk
+   \tfull";
 
     assert_eq!(rendered, expected);
 }

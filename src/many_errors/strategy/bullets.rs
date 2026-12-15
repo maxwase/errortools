@@ -23,14 +23,19 @@ use super::marked::{Marker, draw_marked_many};
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Bullets;
 
-/// Bulleted rows: top-level rows indent one unit; a group's rows sit at the
-/// group's content column (right under its label).
+/// Bulleted rows: top-level rows indent two columns; a group's rows sit at
+/// the group's content column (right under its label).
 impl Marker for Bullets {
-    const TOP_ROW: usize = 1;
-    const GROUP_ROW_OFFSET: usize = 0;
+    const TOP_ROW: usize = 2;
+    const NEST: usize = 2;
 
-    fn write_marker(f: &mut fmt::Formatter<'_>, indent: usize, _index: usize) -> fmt::Result {
-        write!(f, "\n{}• ", Repeat("  ", indent))
+    fn write_marker(
+        f: &mut fmt::Formatter<'_>,
+        row: usize,
+        _index: usize,
+    ) -> Result<usize, fmt::Error> {
+        write!(f, "\n{}• ", Repeat(" ", row))?;
+        Ok(row + 2)
     }
 }
 
@@ -42,7 +47,7 @@ impl_aggregate_format!(
 #[cfg(test)]
 mod tests {
     use crate::ManyErrors;
-    use crate::many_errors::strategy::test_helpers::{two_leaves, with_chain};
+    use crate::many_errors::strategy::test_helpers::{empty_group, two_leaves, with_chain};
     use crate::tests::Inner;
 
     #[test]
@@ -91,8 +96,7 @@ mod tests {
 
     #[test]
     fn test_bullets_empty_group() {
-        let mut outer = ManyErrors::<&str, Inner>::new();
-        outer.push_group("g", ManyErrors::new());
+        let outer = empty_group();
         assert_eq!(outer.bullets().to_string(), "g: no errors");
     }
 
