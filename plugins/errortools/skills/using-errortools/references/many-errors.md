@@ -52,6 +52,21 @@ For `Path` / `PathBuf` contexts set the leaf strategy to `PathColon` and give
 groups a `Display` label type, because the label defaults to `C` and paths have
 no `Display`: `ManyErrors<PathBuf, io::Error, &str, PathColon>`.
 
+### No context: `ErrorSet`
+
+When failures carry no context, use `ErrorSet<E>` (alias of `ManyErrors<(), E, (), ErrorField, Empty>`). Leaves print as the bare error and groups get no label, so no stray `": "` appears.
+
+```rust
+let mut errs = ErrorSet::<io::Error>::new();
+errs.push_error(io::Error::other("missing"));
+errs.extend([io::Error::other("denied")]);
+assert_eq!(errs.to_string(), "2 errors: missing; denied");
+
+let errs: ErrorSet<_> = results.into_iter().filter_map(Result::err).collect();
+```
+
+`ManyErrors<(), E>` with the default strategies does not render: `Colon` and `AsDisplay` need `(): Display`.
+
 ## Rendering
 
 The inherent helpers borrow and walk each leaf's source chain. For `all` above:

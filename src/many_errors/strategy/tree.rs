@@ -179,13 +179,13 @@ where
             draw_error_chain::<Conn>(w.error.source(), levels, f)
         }
         Node::Group(w) => {
-            let label = Label::<_, GF>(&w.context, PhantomData);
+            let colon = Label::<_, GF>::new(&w.context, ": ");
             match w.errors.as_ref() {
                 ManyErrors::None => {
-                    indented::<Conn>(f, levels, 0, format_args!("{label}: {NO_ERRORS}"))
+                    indented::<Conn>(f, levels, 0, format_args!("{colon}{NO_ERRORS}"))
                 }
                 ManyErrors::One(inner) => {
-                    indented::<Conn>(f, levels, 0, format_args!("{label}: "))?;
+                    indented::<Conn>(f, levels, 0, colon)?;
                     draw_node::<Conn, C, GC, E, F, GF>(inner, levels, f)
                 }
                 ManyErrors::Many(nodes) => {
@@ -193,7 +193,11 @@ where
                         f,
                         levels,
                         0,
-                        format_args!("{label} ({}):", ErrorCount(nodes.len())),
+                        format_args!(
+                            "{}({}):",
+                            Label::<_, GF>::new(&w.context, " "),
+                            ErrorCount(nodes.len())
+                        ),
                     )?;
                     draw_children::<Conn, C, GC, E, F, GF>(nodes, levels, "\n", f)
                 }

@@ -38,7 +38,7 @@ pub use main_result::{
 };
 #[cfg(feature = "alloc")]
 pub use many_errors::{
-    Bullets, Joined, List, ManyErrors, Node, Subgroup, Tree,
+    Bullets, ErrorSet, Joined, List, ManyErrors, Node, Subgroup, Tree,
     strategy::{ErrorCount, LeafChain},
 };
 pub use oneline::OneLine;

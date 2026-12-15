@@ -152,16 +152,53 @@ where
     }
 }
 
-/// Renders a group label through its label strategy `GF`, wrapped so it can be
-/// handed to [`indented`](crate::indent::indented) (whose re-indentation needs
-/// a single [`Display`] value). This is the label-only path — the group's own
-/// [`Display`] would also summarize the nested errors, which the aggregate
-/// strategy draws itself.
-pub(crate) struct Label<'a, GC: ?Sized, GF>(pub &'a GC, pub core::marker::PhantomData<fn() -> GF>);
+/// Renders a group label through its label strategy `GF`, then `sep` only if
+/// the label wrote anything, so an empty label (e.g. [`Empty`](crate::Empty))
+/// leaves no stray separator. Wrapped as one [`Display`] value so it can be
+/// handed to [`indented`](crate::indent::indented).
+pub(crate) struct Label<'a, GC: ?Sized, GF> {
+    pub context: &'a GC,
+    pub sep: &'static str,
+    pub strategy: core::marker::PhantomData<fn() -> GF>,
+}
+
+impl<'a, GC: ?Sized, GF> Label<'a, GC, GF> {
+    pub const fn new(context: &'a GC, sep: &'static str) -> Self {
+        Self {
+            context,
+            sep,
+            strategy: core::marker::PhantomData,
+        }
+    }
+}
 
 impl<GC: ?Sized, GF: Format<GC>> Display for Label<'_, GC, GF> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        GF::fmt(self.0, f)
+        let mut writer = TrackWritten {
+            inner: f,
+            written: false,
+        };
+        fmt::Write::write_fmt(
+            &mut writer,
+            format_args!("{}", crate::FormattedRef::<GC, GF>::new(self.context)),
+        )?;
+        if writer.written {
+            f.write_str(self.sep)?;
+        }
+        Ok(())
+    }
+}
+
+/// [`fmt::Write`] pass-through that records whether any non-empty chunk went by.
+struct TrackWritten<'a, 'b> {
+    inner: &'a mut fmt::Formatter<'b>,
+    written: bool,
+}
+
+impl fmt::Write for TrackWritten<'_, '_> {
+    fn write_str(&mut self, s: &str) -> fmt::Result {
+        self.written |= !s.is_empty();
+        self.inner.write_str(s)
     }
 }
 

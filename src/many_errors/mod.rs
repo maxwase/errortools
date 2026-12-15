@@ -10,7 +10,7 @@ use derive_where::derive_where;
 use alloc::{vec, vec::Vec};
 
 use crate::{
-    AsDisplay, Format,
+    AsDisplay, Empty, ErrorField, Format,
     with_context::{Colon, WithContext},
 };
 
@@ -175,6 +175,34 @@ pub enum ManyErrors<C, E, GC = C, F = Colon, GF = AsDisplay> {
     One(Node<C, E, GC, F, GF>),
     /// Two or more children.
     Many(Vec<Node<C, E, GC, F, GF>>),
+}
+
+/// [`ManyErrors`] with no per-error context: leaves render as the bare error and groups carry no label.
+///
+/// Build with [`push_error`](ManyErrors::push_error), or collect an iterator of `E`.
+///
+/// # Example
+/// ```
+/// use errortools::ErrorSet;
+/// use std::io;
+///
+/// let mut errs = ErrorSet::<io::Error>::new();
+/// errs.push_error(io::Error::other("missing"));
+/// errs.push_error(io::Error::other("denied"));
+/// assert_eq!(errs.to_string(), "2 errors: missing; denied");
+///
+/// let errs: ErrorSet<io::Error> = ["a", "b"].map(io::Error::other).into_iter().collect();
+/// assert_eq!(errs.len(), 2);
+/// ```
+pub type ErrorSet<E, F = ErrorField, GF = Empty> = ManyErrors<(), E, (), F, GF>;
+
+impl<E, GC, F, GF> ManyErrors<(), E, GC, F, GF> {
+    /// Appends a leaf error with no context, promoting `None → One → Many`.
+    ///
+    /// Same as [`push((), error)`](Self::push).
+    pub fn push_error(&mut self, error: E) {
+        self.push((), error);
+    }
 }
 
 // `Debug` stays manual: `Many` renders as a bare list (not a `Many(..)` tuple)
@@ -664,6 +692,7 @@ impl<C, E, GC, F, GF, T> From<(C, Result<T, E>)> for ManyErrors<C, E, GC, F, GF>
 #[cfg(test)]
 mod tests {
     use super::*;
+
     use crate::tests::{Inner, Mid, WcArrow};
 
     // --- push / push_group / variants ---
@@ -712,6 +741,81 @@ mod tests {
         outer.push_group("region", inner);
         assert_eq!(outer.len(), 1);
         assert!(matches!(outer, ManyErrors::One(Node::Group(_))));
+    }
+
+    // --- ErrorSet ---
+
+    /// Pushes two context-less errors into an `ErrorSet` and checks every renderer shows only the error text, with no separator or empty context.
+    #[test]
+    fn test_error_set_renders_bare_errors() {
+        let mut errs = ErrorSet::<Inner>::new();
+        errs.push_error(Inner::A);
+        errs.push_error(Inner::B);
+        assert_eq!(errs.to_string(), "2 errors: InnerA; InnerB");
+        assert_eq!(errs.tree().to_string(), "2 errors:\n├─ InnerA\n└─ InnerB");
+        assert_eq!(errs.list().to_string(), "2 errors:\n1. InnerA\n2. InnerB");
+        assert_eq!(
+            errs.bullets().to_string(),
+            "2 errors:\n  • InnerA\n  • InnerB"
+        );
+    }
+
+    /// Pushes one error into an `ErrorSet`; the output is that error alone, with no count header.
+    #[test]
+    fn test_error_set_single_leaf_no_header() {
+        let mut errs = ErrorSet::<Inner>::new();
+        errs.push_error(Inner::A);
+        assert_eq!(errs.to_string(), "InnerA");
+    }
+
+    /// Pushes two `Mid` errors; `Display` shows each leaf's own text and `one_line()` walks each leaf's source chain.
+    #[test]
+    fn test_error_set_one_line_walks_sources() {
+        let mut errs = ErrorSet::<Mid>::new();
+        errs.push_error(Mid::Inner(Inner::A));
+        errs.push_error(Mid::Inner(Inner::B));
+        assert_eq!(errs.to_string(), "2 errors: mid; mid");
+        assert_eq!(
+            errs.one_line().to_string(),
+            "2 errors: mid: InnerA; mid: InnerB"
+        );
+    }
+
+    /// Nests unlabeled sub-groups (two children, one child, none) in an `ErrorSet` and renders every strategy; no group line starts with a stray space or `": "`.
+    #[test]
+    fn test_error_set_unlabeled_groups() {
+        let mut two = ErrorSet::<Inner>::new();
+        two.extend([Inner::A, Inner::B]);
+        let mut one = ErrorSet::<Inner>::new();
+        one.push_error(Inner::B);
+        let mut errs = ErrorSet::<Inner>::new();
+        errs.push_group((), two);
+        errs.push_group((), one);
+        errs.push_group((), ErrorSet::new());
+
+        assert_eq!(
+            errs.to_string(),
+            "3 errors: (2 errors: InnerA; InnerB); (InnerB); (no errors)"
+        );
+        assert_eq!(
+            errs.one_line().to_string(),
+            "3 errors: (2 errors: InnerA; InnerB); (InnerB); (no errors)"
+        );
+        assert_eq!(
+            errs.tree().to_string(),
+            "3 errors:\n├─ (2 errors):\n│  ├─ InnerA\n│  └─ InnerB\n├─ InnerB\n└─ no errors"
+        );
+        assert_eq!(
+            errs.list().to_string(),
+            "3 errors:\n1. (2 errors):\n    1. InnerA\n    2. InnerB\n2. InnerB\n3. no errors"
+        );
+    }
+
+    /// Collects a plain iterator of errors into an `ErrorSet`; each item becomes a leaf.
+    #[test]
+    fn test_error_set_from_iter() {
+        let errs: ErrorSet<Inner> = [Inner::A, Inner::B].into_iter().collect();
+        assert_eq!(errs.to_string(), "2 errors: InnerA; InnerB");
     }
 
     #[test]

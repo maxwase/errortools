@@ -27,6 +27,7 @@ here is exported from the crate root unless a module path is shown.
 | Print a chain where you cannot return it | `FormatError`: `.one_line()`, `.chain()`, `.formatted::<F>()` |
 | Move an error across a thread, task or channel | `.detach()` producing `Detached` |
 | Report every failure of a batch | `ManyErrors<C, E>`, `ManyErrors::collect_results` |
+| Report every failure, no per-item context | `ErrorSet<E>`, `push_error`, `.collect()` from `E` |
 | Show a recovery hint | `Suggest` + `MainResultWithSuggestion<E>` |
 | House format | a tuple of strategies, or `impl Format<E>` |
 

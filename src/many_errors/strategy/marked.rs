@@ -7,7 +7,7 @@
 //! column that foreign content — leaf chains and group labels — re-indents to
 //! when it embeds newlines. Structural writes (markers, headers) stay raw.
 
-use core::{error::Error, fmt, marker::PhantomData};
+use core::{error::Error, fmt};
 
 use crate::{
     Format,
@@ -102,23 +102,32 @@ where
 {
     match node {
         Node::Leaf(w) => indented(f, Repeat("  ", content), LeafChain(w)),
-        Node::Group(w) => {
-            indented(
+        Node::Group(w) => match w.errors.as_ref() {
+            ManyErrors::None => indented(
                 f,
                 Repeat("  ", content),
-                Label::<_, GF>(&w.context, PhantomData),
-            )?;
-            match w.errors.as_ref() {
-                ManyErrors::None => write!(f, ": {NO_ERRORS}"),
-                ManyErrors::One(inner) => {
-                    write!(f, ": ")?;
-                    draw_marked_node::<M, C, E, GC, F, GF>(inner, content, f)
-                }
-                ManyErrors::Many(nodes) => {
-                    write!(f, " ({}):", ErrorCount(nodes.len()))?;
-                    draw_children::<M, C, E, GC, F, GF>(nodes, content + M::GROUP_ROW_OFFSET, f)
-                }
+                format_args!("{}{NO_ERRORS}", Label::<_, GF>::new(&w.context, ": ")),
+            ),
+            ManyErrors::One(inner) => {
+                indented(
+                    f,
+                    Repeat("  ", content),
+                    Label::<_, GF>::new(&w.context, ": "),
+                )?;
+                draw_marked_node::<M, C, E, GC, F, GF>(inner, content, f)
             }
-        }
+            ManyErrors::Many(nodes) => {
+                indented(
+                    f,
+                    Repeat("  ", content),
+                    format_args!(
+                        "{}({}):",
+                        Label::<_, GF>::new(&w.context, " "),
+                        ErrorCount(nodes.len())
+                    ),
+                )?;
+                draw_children::<M, C, E, GC, F, GF>(nodes, content + M::GROUP_ROW_OFFSET, f)
+            }
+        },
     }
 }

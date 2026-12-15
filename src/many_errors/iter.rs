@@ -234,7 +234,25 @@ impl<C, E, GC, F, GF> FromIterator<ControlFlow<(C, E), (C, E)>> for ManyErrors<C
     }
 }
 
+/// Each error becomes a leaf with no context.
+impl<E, GC, F, GF> FromIterator<E> for ManyErrors<(), E, GC, F, GF> {
+    fn from_iter<I: IntoIterator<Item = E>>(iter: I) -> Self {
+        let mut me = Self::None;
+        me.extend(iter);
+        me
+    }
+}
+
 // --- Extend ---
+
+/// Each error becomes a leaf with no context.
+impl<E, GC, F, GF> Extend<E> for ManyErrors<(), E, GC, F, GF> {
+    fn extend<I: IntoIterator<Item = E>>(&mut self, iter: I) {
+        for error in iter {
+            self.push((), error);
+        }
+    }
+}
 
 /// Appends arbitrary children — leaves *and* groups.
 impl<C, E, GC, F, GF> Extend<Node<C, E, GC, F, GF>> for ManyErrors<C, E, GC, F, GF> {

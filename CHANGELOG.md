@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `DisplayPath::new`, a `const fn` constructor next to the existing `From` impl.
 - `#[diagnostic::on_unimplemented]` messages on `Format`, `Suggest`, `Connectors` and `TreeConnectors` that name the strategy and the value type.
 - Crate-root exports for the types used in signatures: `Lit`, `Then`, `NewLine`, `Space`, `ColonChar`, `ColonSpace`, `Empty`, `ContextField`, `ErrorField`, `ContextPath`, `WithPath`, `ResultExt`, `ErrorCount`, `LeafChain`.
+- `ErrorSet<E>`: alias of `ManyErrors<(), E, (), ErrorField, Empty>` for errors with no context. Leaves render as the bare error, groups carry no label. Build it with `push_error`, or collect or extend from an iterator of `E` (`FromIterator<E>` and `Extend<E>` hold for any `ManyErrors<(), E, ..>`).
 - Static assertions that the wrappers are `Send + Sync` whatever the strategy type.
 
 ### Changed
@@ -39,6 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** `ManyErrors::map_err` and `ManyErrors::map_context` keep the `F` and `GF` format parameters instead of resetting them to the defaults.
 - **Breaking:** `Iter`, `IterMut` and `IntoIter` are no longer exported at the crate root; they stay under `many_errors`.
 - **Breaking:** `path_display` is a private module; `DisplayPath` is exported at the crate root only. `many_errors` no longer re-exports `Ascii`, `Unicode`, `Connectors` and `TreeConnectors`.
+- A group label that renders empty (e.g. `GF = Empty`) no longer leaves a stray `" "` or `": "` before the group's errors, in `Display` and in every aggregate strategy.
 - `Suggestion` formats any `E: Suggest`; the `E: Error` bound is gone.
 - The `Error` impls and rendering of `WithContext`, `ManyErrors`, `Node` and `Subgroup` no longer require `E: 'static`.
 - `DisplaySwapDebug::new` is a `const fn`, like the constructors of the other wrappers. `Formatted`, `FormattedRef`, `MainError`, `DisplaySwapDebug` and `WithContext` are `#[must_use]`.

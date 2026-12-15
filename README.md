@@ -326,6 +326,8 @@ Need a shape of your own? Implement `Format<ManyErrors<...>>` and match on the p
 
 Group labels can differ from leaf contexts via the third parameter, `ManyErrors<C, E, GC>`, but `GC` defaults to `C`, so the common case stays two params.
 
+No context to attach? `ErrorSet<E>` is `ManyErrors` with `()` contexts, bare-error leaves and unlabeled groups. Fill it with `push_error(e)`, or collect and extend straight from an iterator of errors: `errors.collect::<ErrorSet<_>>()`.
+
 A few more things it does:
 
 ```rust,ignore

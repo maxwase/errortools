@@ -87,8 +87,8 @@ where
     GroupFormat: Format<GroupContext>,
 {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
-        GroupFormat::fmt(&self.context, f)?;
-        write!(f, " (")?;
+        let label = super::strategy::Label::<_, GroupFormat>::new(&self.context, " ");
+        write!(f, "{label}(")?;
         Display::fmt(&*self.errors, f)?;
         write!(f, ")")
     }

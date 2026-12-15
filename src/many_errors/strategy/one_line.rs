@@ -15,7 +15,7 @@ use crate::{
     with_context::WithContext,
 };
 
-use super::{ErrorCount, LeafChain, NO_ERRORS, impl_aggregate_format};
+use super::{ErrorCount, Label, LeafChain, NO_ERRORS, impl_aggregate_format};
 
 /// Aggregate strategy that renders a [`ManyErrors`] on a single line, walking
 /// each leaf's source chain (joined with `": "`, like the per-error
@@ -152,8 +152,7 @@ where
     match node {
         Node::Leaf(w) => write!(f, "{}", LeafChain(w)),
         Node::Group(w) => {
-            GF::fmt(&w.context, f)?;
-            write!(f, " (")?;
+            write!(f, "{}(", Label::<_, GF>::new(&w.context, " "))?;
             draw_one_line_many(w.errors.as_ref(), joined_node::<C, E, GC, F, GF>, f)?;
             write!(f, ")")
         }
