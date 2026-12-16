@@ -8,3 +8,10 @@ fn ui() {
     t.pass("tests/ui/pass/*.rs");
     t.compile_fail("tests/ui/fail/*.rs");
 }
+
+/// Compile every case in `tests/ui/pass_alloc` and expect success.
+#[cfg(feature = "alloc")]
+#[test]
+fn ui_alloc() {
+    trybuild::TestCases::new().pass("tests/ui/pass_alloc/*.rs");
+}

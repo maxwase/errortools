@@ -7,6 +7,8 @@ extern crate alloc;
 
 mod compose;
 mod ext;
+#[cfg(feature = "alloc")]
+mod many;
 mod sources;
 mod strategy;
 
@@ -14,6 +16,8 @@ pub use compose::{
     AsDisplay, ColonSpace, Empty, Format, Formatted, NewLine, SemicolonSpace, Sep, Space, Then,
 };
 pub use ext::ErrorExt;
+#[cfg(feature = "alloc")]
+pub use many::{ManyErrors, Node, ResultIteratorExt};
 pub use sources::sources;
 #[cfg(feature = "std")]
 pub use strategy::Auto;
