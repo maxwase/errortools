@@ -6,6 +6,7 @@
 extern crate alloc;
 
 mod compose;
+mod context;
 mod ext;
 #[cfg(feature = "alloc")]
 mod many;
@@ -13,10 +14,14 @@ mod many;
 mod serde;
 mod sources;
 mod strategy;
+mod suggest;
 
 pub use compose::{
     AsDisplay, ColonSpace, Empty, Format, Formatted, NewLine, SemicolonSpace, Sep, Space, Then,
 };
+#[cfg(feature = "std")]
+pub use context::{DisplayPath, WithPath};
+pub use context::{Located, ResultExt, WithContext};
 pub use ext::ErrorExt;
 #[cfg(feature = "alloc")]
 pub use many::{Bullets, Joined, List, Tree};
@@ -28,3 +33,4 @@ pub use strategy::Auto;
 #[cfg(feature = "json")]
 pub use strategy::Json;
 pub use strategy::{Ascii, Chain, GlyphSet, Glyphs, OneLine, Pretty, Unicode};
+pub use suggest::{Suggest, Suggestion};

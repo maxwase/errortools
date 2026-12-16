@@ -1,0 +1,5 @@
+---
+source: tests/golden.rs
+expression: rendered
+---
+loading config: read failed: disk full
