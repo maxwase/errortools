@@ -36,16 +36,18 @@ fn exit_unwrap() {
 }
 
 /// 1. Run `exit_log_drop`, which logs an `ExitError` with `{:?}`, drops it, then prints `continued`.
-/// 2. Expect exit code 78 and no `continued` on stdout.
+/// 2. Expect exit code 78, the logged chain on stderr, and empty stdout.
 #[test]
 fn exit_log_drop() {
-    let assert = Command::new(snapbox::cmd::cargo_bin!("exit_log_drop"))
+    Command::new(snapbox::cmd::cargo_bin!("exit_log_drop"))
         .env("LANG", "C.UTF-8")
         .assert()
-        .code(CONFIG);
+        .code(CONFIG)
+        .stderr_eq(str![[r#"
+failed to read config: file missing
 
-    let stdout = String::from_utf8_lossy(&assert.get_output().stdout);
-    assert!(!stdout.contains("continued"), "stdout: {stdout}");
+"#]])
+        .stdout_eq("");
 }
 
 /// 1. Run `exit_default`, whose error type has an empty `Exit` impl.
@@ -56,4 +58,18 @@ fn exit_default() {
         .env("LANG", "C.UTF-8")
         .assert()
         .code(1);
+}
+
+/// 1. Run `exit_unrendered_drop`, which drops an unrendered `ExitError` on the main thread, then prints `continued`.
+/// 2. Expect exit code 0 and `continued` on stdout.
+#[test]
+fn exit_unrendered_drop() {
+    Command::new(snapbox::cmd::cargo_bin!("exit_unrendered_drop"))
+        .env("LANG", "C.UTF-8")
+        .assert()
+        .code(0)
+        .stdout_eq(str![[r#"
+continued
+
+"#]]);
 }

@@ -49,3 +49,21 @@ help: pass --port to pick another port
 
 "#]]);
 }
+
+/// 1. Run `main_tree`, which returns a `ManyErrors` with one group rendered with `Tree`.
+/// 2. Expect exit code 1 and the `Tree` after `Error: `.
+#[test]
+fn main_tree() {
+    Command::new(snapbox::cmd::cargo_bin!("main_tree"))
+        .env("LANG", "C.UTF-8")
+        .assert()
+        .code(FAILURE)
+        .stderr_eq(str![[r#"
+Error: 3 errors:
+├─ us-east-1 (2 errors):
+│  ├─ i-0a1: timed out
+│  └─ i-0b2: refused
+└─ eu-west-1: quota
+
+"#]]);
+}
