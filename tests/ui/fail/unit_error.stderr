@@ -1,0 +1,14 @@
+error[E0599]: the method `with_context` exists for enum `Result<(), ()>`, but its trait bounds were not satisfied
+ --> tests/ui/fail/unit_error.rs:6:31
+  |
+6 |     let _ = Err::<(), ()>(()).with_context("ctx");
+  |                               ^^^^^^^^^^^^ method cannot be called on `Result<(), ()>` due to unsatisfied trait bounds
+  |
+ ::: $RUST/core/src/result.rs
+  |
+  | pub enum Result<T, E> {
+  | --------------------- doesn't satisfy `Result<(), ()>: ResultExt<(), ()>`
+  |
+  = note: the following trait bounds were not satisfied:
+          `(): std::error::Error`
+          which is required by `Result<(), ()>: ResultExt<(), ()>`
