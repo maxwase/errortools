@@ -2,5 +2,4 @@
 source: tests/golden.rs
 expression: rendered
 ---
-top
-: root
+top\n: root

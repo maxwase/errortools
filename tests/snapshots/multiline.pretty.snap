@@ -1,0 +1,12 @@
+---
+source: tests/golden.rs
+expression: rendered
+---
+top line1
+line2
+
+Caused by:
+   0: mid
+      
+      after blank
+   1: root

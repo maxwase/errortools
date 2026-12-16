@@ -1,0 +1,6 @@
+---
+source: tests/golden.rs
+expression: rendered
+---
+δ — 日本
+`- root

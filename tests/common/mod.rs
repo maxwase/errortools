@@ -1,13 +1,28 @@
 //! Shared fixtures for integration tests.
 #![allow(dead_code)]
 
+use std::{error::Error, fmt};
+
 /// An error with a static message and an optional source.
-#[derive(Debug, thiserror::Error)]
-#[error("{text}")]
+#[derive(Debug)]
 pub struct Msg {
     pub text: &'static str,
-    #[source]
     pub source: Option<Box<Msg>>,
+}
+
+impl fmt::Display for Msg {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.text)
+    }
+}
+
+/// Returns the inner `Msg`, not the `Box`, so sources downcast to `Msg`.
+impl Error for Msg {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        self.source
+            .as_deref()
+            .map(|source| source as &(dyn Error + 'static))
+    }
 }
 
 /// Builds a chain of [`Msg`] errors, outermost message first.

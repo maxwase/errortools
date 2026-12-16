@@ -2,7 +2,7 @@
 
 mod common;
 
-use errortools::{Formatted, OneLine};
+use errortools::{Ascii, Chain, ErrorExt};
 
 use common::chain_fixtures;
 
@@ -14,13 +14,23 @@ fn golden(name: &str, rendered: String) {
     settings.bind(|| insta::assert_snapshot!(name, rendered));
 }
 
-/// Render every chain fixture with `OneLine` and compare it to its snapshot.
+/// Render every chain fixture with `one_line` and compare it to its snapshot.
 #[test]
 fn chain_one_line_baseline() {
     for (name, error) in chain_fixtures() {
+        golden(&format!("{name}.one_line"), error.one_line().to_string());
+    }
+}
+
+/// Render every chain fixture with `chain`, `Chain<Ascii>` and `pretty` and compare each to its snapshot.
+#[test]
+fn chain_multi_line_strategies() {
+    for (name, error) in chain_fixtures() {
+        golden(&format!("{name}.chain"), error.chain().to_string());
         golden(
-            &format!("{name}.one_line"),
-            Formatted::<_, OneLine>::new(error).to_string(),
+            &format!("{name}.chain_ascii"),
+            error.formatted::<Chain<Ascii>>().to_string(),
         );
+        golden(&format!("{name}.pretty"), error.pretty().to_string());
     }
 }

@@ -1,0 +1,183 @@
+//! The [`ErrorExt`] extension trait.
+
+use core::{
+    error::Error,
+    fmt::{self, Debug, Display},
+};
+
+use crate::{Chain, Format, OneLine, Pretty, sources};
+
+/// Renderers and source-chain lookups for every [`Error`].
+///
+/// The renderers borrow the error, work on unsized errors such as
+/// `dyn Error`, and ignore formatter flags. Their `Debug` output equals their
+/// `Display` output.
+///
+/// ```
+/// use std::io;
+///
+/// use errortools::ErrorExt;
+///
+/// #[derive(Debug, thiserror::Error)]
+/// #[error("failed to load config")]
+/// struct LoadError(#[source] io::Error);
+///
+/// let error = LoadError(io::Error::other("disk full"));
+/// assert_eq!(error.one_line().to_string(), "failed to load config: disk full");
+/// assert!(error.contains::<io::Error>());
+/// ```
+pub trait ErrorExt: Error {
+    /// Renders the error through [`OneLine`]: `top: mid: root`.
+    ///
+    /// ```
+    /// use std::io;
+    ///
+    /// use errortools::ErrorExt;
+    ///
+    /// #[derive(Debug, thiserror::Error)]
+    /// #[error("failed to load config")]
+    /// struct LoadError(#[source] io::Error);
+    ///
+    /// let error = LoadError(io::Error::other("disk full"));
+    /// assert_eq!(error.one_line().to_string(), "failed to load config: disk full");
+    /// ```
+    fn one_line(&self) -> impl Display + Debug + use<'_, Self> {
+        render::<Self, OneLine>(self)
+    }
+
+    /// Renders the error through [`Chain`] as an indented ladder.
+    ///
+    /// ```
+    /// use std::io;
+    ///
+    /// use errortools::ErrorExt;
+    ///
+    /// #[derive(Debug, thiserror::Error)]
+    /// #[error("failed to load config")]
+    /// struct LoadError(#[source] io::Error);
+    ///
+    /// let error = LoadError(io::Error::other("disk full"));
+    /// assert_eq!(error.chain().to_string(), "failed to load config\n└─ disk full");
+    /// ```
+    fn chain(&self) -> impl Display + Debug + use<'_, Self> {
+        render::<Self, Chain>(self)
+    }
+
+    /// Renders the error through [`Pretty`], like std `Report::pretty(true)`.
+    ///
+    /// ```
+    /// use std::io;
+    ///
+    /// use errortools::ErrorExt;
+    ///
+    /// #[derive(Debug, thiserror::Error)]
+    /// #[error("failed to load config")]
+    /// struct LoadError(#[source] io::Error);
+    ///
+    /// let error = LoadError(io::Error::other("disk full"));
+    /// assert_eq!(
+    ///     error.pretty().to_string(),
+    ///     "failed to load config\n\nCaused by:\n      disk full",
+    /// );
+    /// ```
+    fn pretty(&self) -> impl Display + Debug + use<'_, Self> {
+        render::<Self, Pretty>(self)
+    }
+
+    /// Renders the error through the strategy `F`.
+    ///
+    /// ```
+    /// use std::io;
+    ///
+    /// use errortools::{Ascii, Chain, ErrorExt};
+    ///
+    /// #[derive(Debug, thiserror::Error)]
+    /// #[error("failed to load config")]
+    /// struct LoadError(#[source] io::Error);
+    ///
+    /// let error = LoadError(io::Error::other("disk full"));
+    /// assert_eq!(
+    ///     error.formatted::<Chain<Ascii>>().to_string(),
+    ///     "failed to load config\n`- disk full",
+    /// );
+    /// ```
+    fn formatted<F: Format<Self>>(&self) -> impl Display + Debug + use<'_, Self, F> {
+        render::<Self, F>(self)
+    }
+
+    /// Returns the last error in the source chain, or `self` if it has no
+    /// source.
+    ///
+    /// ```
+    /// use std::io;
+    ///
+    /// use errortools::ErrorExt;
+    ///
+    /// #[derive(Debug, thiserror::Error)]
+    /// #[error("failed to load config")]
+    /// struct LoadError(#[source] io::Error);
+    ///
+    /// let error = LoadError(io::Error::other("disk full"));
+    /// assert_eq!(error.root_cause().to_string(), "disk full");
+    /// ```
+    fn root_cause(&self) -> &(dyn Error + 'static)
+    where
+        Self: Sized + 'static,
+    {
+        let top: &(dyn Error + 'static) = self;
+        sources(top).fold(top, |_, error| error)
+    }
+
+    /// Returns the first error of type `T`, checking `self` first, then each
+    /// source.
+    ///
+    /// ```
+    /// use std::io;
+    ///
+    /// use errortools::ErrorExt;
+    ///
+    /// #[derive(Debug, thiserror::Error)]
+    /// #[error("failed to load config")]
+    /// struct LoadError(#[source] io::Error);
+    ///
+    /// let error = LoadError(io::Error::from(io::ErrorKind::NotFound));
+    /// let io_error = error.find_source::<io::Error>().unwrap();
+    /// assert_eq!(io_error.kind(), io::ErrorKind::NotFound);
+    /// ```
+    fn find_source<T: Error + 'static>(&self) -> Option<&T>
+    where
+        Self: Sized + 'static,
+    {
+        sources(self).find_map(|error| error.downcast_ref::<T>())
+    }
+
+    /// Returns whether `self` or any source is of type `T`.
+    ///
+    /// ```
+    /// use std::{fmt, io};
+    ///
+    /// use errortools::ErrorExt;
+    ///
+    /// #[derive(Debug, thiserror::Error)]
+    /// #[error("failed to load config")]
+    /// struct LoadError(#[source] io::Error);
+    ///
+    /// let error = LoadError(io::Error::other("disk full"));
+    /// assert!(error.contains::<io::Error>());
+    /// assert!(!error.contains::<fmt::Error>());
+    /// ```
+    fn contains<T: Error + 'static>(&self) -> bool
+    where
+        Self: Sized + 'static,
+    {
+        self.find_source::<T>().is_some()
+    }
+}
+
+impl<E: Error + ?Sized> ErrorExt for E {}
+
+/// Displays `value` through `F` on a fresh formatter, so outer flags are
+/// ignored; `Debug` gives the same output.
+fn render<T: ?Sized, F: Format<T>>(value: &T) -> impl Display + Debug + use<'_, T, F> {
+    fmt::from_fn(move |f| write!(f, "{}", fmt::from_fn(|f| F::fmt(value, f))))
+}

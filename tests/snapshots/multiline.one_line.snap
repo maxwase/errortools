@@ -2,7 +2,4 @@
 source: tests/golden.rs
 expression: rendered
 ---
-top line1
-line2: mid
-
-after blank: root
+top line1\nline2: mid\n\nafter blank: root
