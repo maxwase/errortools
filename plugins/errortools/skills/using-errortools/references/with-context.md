@@ -1,151 +1,72 @@
 # Attaching context: `WithContext`
 
-Read this when an error needs a value carried alongside it (a file path, a step
-number, a retry attempt, a record ID) and inventing a one-off wrapper variant
-just to hold that value would be noise.
+Read this for nesting context layers, paths, source locations, or picking a context type. The basic pattern is in `SKILL.md`; the design rule (context vs variant) is in `structured-error-handling`.
 
-`WithContext<C, E, F = Colon>` pairs a context value `C` with an error `E` and
-renders the pair through a `Format` strategy `F`. It is the idiomatic
-alternative to single-variant wrapper enums whose only job is to staple a path
-onto an `io::Error`.
-
-The key behaviour: `WithContext`'s `Error::source()` returns the **inner
-error's** source, skipping the inner error itself (its `Display` already prints
-it). So chain-walking strategies (`OneLine`, `Chain`, the aggregate shapes)
-never print the wrapped error twice.
-
-## The default `Colon` strategy
-
-`Colon` renders `"<context>: <error>"`. Use the `WithContextColon` alias to get
-type inference on `new` without a turbofish:
+`WithContext<C, E>` has public fields `context` and `error`. Its `Display` writes only the context (`C: Display`), and `source()` returns `&self.error`. It carries no strategy: the print site decides, so `one_line()` gives `"<context>: <error>"` and `chain()` gives the context with the error one rung below. `ResultExt` adds to every `Result<T, E: Error>`:
 
 ```rust
-use errortools::{FormatError, with_context::WithContextColon};
-use std::io;
-
-let err = io::Error::new(io::ErrorKind::NotFound, "file missing");
-let ctx = WithContextColon::new("path/to/config", err);
-assert_eq!(ctx.one_line().to_string(), "path/to/config: file missing");
+fn context<C: Display>(self, context: C) -> Result<T, WithContext<C, E>>;
+fn with_context<C: Display>(self, f: impl FnOnce() -> C) -> Result<T, WithContext<C, E>>;
+fn with_path<P: AsRef<Path>>(self, path: P) -> Result<T, WithPath<P, E>>; // std
+fn located(self) -> Result<T, Located<E>>;
 ```
 
-Any `Display` context works. A retry attempt number, for instance:
+Outside a `Result`, build one with `WithContext::new(context, error)`.
+
+| Alias | Is | Context renders as |
+|---|---|---|
+| `WithPath<P, E>` (std) | `WithContext<DisplayPath<P>, E>` | `Path::display` |
+| `Located<E>` | `WithContext<&'static Location<'static>, E>` | `file:line:column` of the `.located()` call |
+
+`ResultExt` is sealed and implemented only for `Result`. It also has `erase()` (to `Arc<dyn Error + Send + Sync>`, for tests and prototypes), and `unwrap_chain()` / `expect_chain(msg)`, which panic with the whole chain on one line instead of the `Debug` dump.
+
+## Fitting the target type
+
+The context type is fixed by the call, so there is nothing to infer. Two compile errors still come up:
+
+- `the trait From<WithContext<&str, io::Error>> is not implemented for Error`: the variant holds the pair as `#[source]`, not `#[from]`, or holds a different `C` (for example `String` vs `&'static str`). Add `.map_err(Error::Variant)`, change it to `#[from]`, or make the context type match the field.
+- Two `#[from]` variants with the same pair type do not compile (conflicting `From` impls). Keep one `#[from]` and give the other `#[source]` plus `.map_err(Error::Variant)`.
+
+## As the whole error type
+
+When a function has one failure and the only thing to add is the offending value, an alias is enough:
 
 ```rust
-use errortools::WithContext;
-use std::{fs::File, io, path::Path, num::NonZeroUsize};
+use core::num::TryFromIntError;
+use errortools::{ErrorExt, ResultExt, WithContext};
 
-fn create_with_retry(
-    path: &Path,
-    attempts: NonZeroUsize,
-) -> Result<File, WithContext<usize, io::Error>> {
-    let last = attempts.get();
-    for _ in 1..last {
-        if let Ok(f) = File::create(path) { return Ok(f); }
-    }
-    // Tag the final failure with its attempt number → "<attempt>: <io error>".
-    File::create(path).map_err(|e| WithContext::new(last, e))
+type IdError = WithContext<u32, TryFromIntError>;
+
+fn narrow(value: u32) -> Result<u16, IdError> {
+    u16::try_from(value).context(value)
 }
+// narrow(70_000).unwrap_err().one_line(): "70000: number too large to fit in target type"
 ```
 
-## Paths: `PathColon` and `WithPath`
+Note that `{e}` on that error prints only `70000`. Render it with `.one_line()` or through `MainResult`.
 
-`PathColon` (std only) calls `Path::display` for you, so `&Path`/`PathBuf` go
-straight in without a `Display` newtype. `WithPath<C, E>` names the path case
-(`= WithContext<C, E, PathColon>`). Lift it into your error enum with `#[from]`:
+## Nesting layers
+
+Layers nest and read outside-in. Apply the innermost context first:
 
 ```rust
-use errortools::{MainResult, WithContext, with_context::WithPath};
-use std::{fs::File, io, path::Path};
-
 #[derive(Debug, thiserror::Error)]
-#[error("Failed to create file")]
-struct Error(#[from] WithPath<&'static Path, io::Error>);
-
-fn main() -> MainResult<Error> {
-    let path = Path::new("no/such/dir/foo.txt");
-    File::create(path).map_err(|e| Error::from(WithContext::new(path, e)))?;
-    Ok(())
+enum Error {
+    #[error("Failed to create file")]
+    Create(#[source] WithPath<PathBuf, WithContext<usize, io::Error>>),
 }
+
+return Err(e).context(attempt).with_path(path.to_owned()).map_err(Error::Create);
 ```
 
 ```text
-Error: Failed to create file: no/such/dir/foo.txt: No such file or directory (os error 2)
+Failed to create file: no/such/dir/foo.txt: 3: No such file or directory (os error 2)
 ```
 
-`#[from]` is what pins the format parameter: `WithContext::new(path, e)` infers
-`PathColon` from the target `WithPath<...>`, no turbofish needed.
+A bare number in a chain is hard to read. If the reader would not know what `3` means, give the context a `Display` newtype (`Attempt(3)` printing `attempt 3`) or make it a named field of a real variant.
 
-## Nesting context layers
+## Changing how it renders
 
-Layers nest, and the chain reads outside-in. Wrap a
-`WithContext<usize, io::Error>` (attempt) inside a `WithPath<&Path, ...>` (path)
-and you get `"<path>: <attempt>: <io error>"`:
+There is no per-pair format. The context is a normal chain level, so change the layout at the print site: `OneLine<SemicolonSpace>` joins every level with `"; "`, `Chain` puts each level on its own line, and a custom `Format<E>` (see `formatting.md`) can walk `sources()` any way it likes. To change only how the context itself reads, change its `Display`, for example with a newtype.
 
-```rust
-#[derive(Debug, thiserror::Error)]
-enum FsError {
-    #[error("Failed to create file")]
-    Create(#[source] WithPath<std::path::PathBuf, WithContext<usize, std::io::Error>>),
-}
-```
-
-The crate's [`with_context`](https://github.com/maxwase/errortools/blob/master/examples/with_context.rs)
-example threads this end-to-end through `MainResult`.
-
-## Customizing the rendering
-
-`WithContext` formats through any `F: Format<WithContext<C, E, F>>`. Two ways to
-change the look:
-
-**1. Compose field extractors with a separator.** `Colon` is just
-`WithColonSpace<ContextField, ErrorField>`. Swap the separator to change the
-delimiter, since every extractor/separator is a `Format` tag:
-
-```rust
-use errortools::{WithContext, separator::WithSpace, with_context::{ContextField, ErrorField}};
-
-// Same as Colon but a single space instead of ": ".
-type SpacePair = WithSpace<ContextField, ErrorField>;
-let w = WithContext::<_, _, SpacePair>::new("step", "boom");
-assert_eq!(w.to_string(), "step boom");
-```
-
-The extractors: `ContextField` reads `w.context`, `ErrorField` reads `w.error`,
-and `ContextPath` (std only) reads `w.context` via `Path::display`.
-
-**2. Write a one-shot impl** when the layout is unusual. Pull fields off the
-`&WithContext` directly and declare whatever bounds you need:
-
-```rust
-use core::fmt::{self, Display, Formatter};
-use errortools::{Format, WithContext};
-
-struct Arrow;
-impl<C: Display, E: Display, WCF> Format<WithContext<C, E, WCF>> for Arrow {
-    fn fmt(w: &WithContext<C, E, WCF>, f: &mut Formatter<'_>) -> fmt::Result {
-        write!(f, "{} -> {}", w.context, w.error)
-    }
-}
-
-let w = WithContext::<_, _, Arrow>::new(1, "boom");
-assert_eq!(w.to_string(), "1 -> boom");
-```
-
-> **Render the error's own text.** Because `Error::source` deliberately skips the
-> inner error, chain-walking renderers assume your strategy already printed
-> `w.error`. A strategy that omits it (context-only) silently drops the error
-> text from every deep rendering.
-
-`with_format::<NewF>()` switches the strategy on an existing value without
-touching the stored fields. `From<(C, E)>` lets a `(context, error)` tuple
-become a `WithContext` directly, handy with iterator adapters.
-
-## When to reach for it (and when not)
-
-- **Reach for it** instead of a single-variant wrapper struct/enum whose only
-  purpose is to attach a path/ID/attempt to a foreign error. This keeps the
-  source chain honest and avoids variant sprawl.
-- **May use a real variant** when the context *is* the operation's identity
-  and you'll match on it (e.g. `LoadUser { id, #[source] source }`). Context
-  that callers branch on belongs in the enum; context that's purely for the
-  message belongs in `WithContext`.
+`WithContext` forwards `Suggest` to the wrapped error, so a hint survives the wrap.

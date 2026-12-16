@@ -1,0 +1,13 @@
+error[E0277]: the strategy `(AsDisplay, String)` cannot format `&str`
+ --> tests/ui/fail/tuple_element_not_format.rs:6:27
+  |
+6 |     let _ = format!("{}", Formatted::<_, (AsDisplay, String)>::new("x"));
+  |                      --   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `(AsDisplay, String)` does not implement `Format<&str>`
+  |                      |
+  |                      required by this formatting parameter
+  |
+  = help: the trait `Format<&str>` is not implemented for `(AsDisplay, String)`
+  = note: implement `Format<&str>` for `(AsDisplay, String)`, or pick a strategy that supports this type
+  = help: the following other types implement trait `Format<T>`:
+            (T₁, T₂, …, Tₙ) for tuples of arity 2 up to and including 6
+  = note: required for `Formatted<&str, (AsDisplay, String)>` to implement `std::fmt::Display`

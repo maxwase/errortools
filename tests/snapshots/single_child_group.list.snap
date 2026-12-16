@@ -1,0 +1,6 @@
+---
+source: tests/golden.rs
+expression: rendered
+---
+1 error:
+1. config: missing key

@@ -1,221 +1,237 @@
-use core::error::Error;
-use core::fmt;
+//! [`MainResult`], [`MainError`] and [`WithSuggestion`]: returning a rendered error from `main`.
 
-use crate::separator::{NewLine, WithSep};
+use core::{error::Error, fmt, marker::PhantomData};
 
-use super::{Format, Formatted, OneLine};
+use derive_where::derive_where;
 
-/// A result type that wraps an error with [Formatted] and [DisplaySwapDebug] to output from the `main` function.
+use crate::{Format, NewLine, OneLine, Suggestion, Then, compose::isolated};
+
+/// A result type for `fn main` whose error renders through the strategy `F`.
 ///
-/// The format strategy `F` defaults to [`OneLine`]; pass [`Chain`](crate::Chain) or a custom [`Format`]
-/// to change how the error is rendered when `main` returns `Err`.
-/// The success type `T` defaults to `()`; pass `ExitCode` or another type to return from `main`.
-pub type MainResult<E, F = OneLine, T = ()> =
-    core::result::Result<T, DisplaySwapDebug<Formatted<E, F>>>;
-
-/// A result type that wraps an error with [Formatted] and [DisplaySwapDebug] to output from the `main` function, with an additional suggestion.
+/// When `main` returns `Err`, std prints `Error: ` and the error's `Debug`
+/// output to stderr, then exits with code 1. [`MainError`]'s `Debug` renders
+/// through `F`, so the printed text is the rendered chain.
 ///
-/// See [`MainResult`] for details on the type parameters.
-/// The suggestion is rendered after the error, separated by a newline. To customize the separator, use `MainResult` with a custom `Format` that combines the error and suggestion as desired.
-/// If [`Suggestion::fmt`](crate::Suggestion::fmt) produces an empty string, the separator is still printed.
-pub type MainResultWithSuggestion<E, F = OneLine, T = ()> =
-    core::result::Result<T, DisplaySwapDebug<Formatted<E, WithSuggestion<F, NewLine>>>>;
-
-/// A helper type to combine an error format strategy `F` with a suggestion, separated by `Sep`.
-/// Used by `MainResultWithSuggestion` to render the error and suggestion together.
-/// `F` defaults to [`OneLine`] and `Sep` defaults to a newline, but you can customize both to achieve different layouts.
+/// `?` converts any error that `E` can be built from, so a source error
+/// reaches `main` in one step:
 ///
-/// Equivalent to [`WithSep<F, Sep, Suggestion>`].
-/// If [`Suggestion::fmt`](crate::Suggestion::fmt) produces an empty string, the separator is still printed.
-pub type WithSuggestion<F = OneLine, Sep = NewLine> = WithSep<F, Sep, crate::Suggestion>;
-
-/// Wrapper that swaps an inner type's [`fmt::Debug`] and [`fmt::Display`] impls.
+/// ```
+/// use std::io;
 ///
+/// use errortools::MainResult;
 ///
-/// ### Use-case
-/// `main` prints the returned error via [`fmt::Debug`]. Wrapping a `Display`
-/// type in `DisplaySwapDebug` makes that `Debug` print produce the `Display`
-/// output instead — used by [`MainResult`] to render the error chain cleanly.
-#[derive(Copy, Clone, Default, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub struct DisplaySwapDebug<T>(T);
+/// #[derive(Debug, thiserror::Error)]
+/// enum AppError {
+///     #[error("cannot read config")]
+///     Io(#[from] io::Error),
+/// }
+///
+/// fn run() -> MainResult<(), AppError> {
+///     Err(io::Error::other("file missing"))?;
+///     Ok(())
+/// }
+///
+/// let error = run().unwrap_err();
+/// assert_eq!(format!("{error:?}"), "cannot read config: file missing");
+/// ```
+///
+/// `E` must implement `Error`, and std's `Box<dyn Error>` does not, so
+/// `MainResult<(), Box<dyn Error + Send + Sync>>` does not compile. Use a
+/// typed error, or wrap the box in your own error type: a `thiserror` field
+/// `#[source] Box<dyn Error + Send + Sync>` keeps the whole chain.
+pub type MainResult<T, E, F = OneLine> = Result<T, MainError<E, F>>;
 
-impl<T> From<T> for DisplaySwapDebug<T> {
-    fn from(value: T) -> Self {
-        DisplaySwapDebug(value)
+/// A strategy that writes `F`, then the error's [`Suggestion`] after `S`.
+///
+/// `S` and the hint are written only if the hint is non-empty, so an error
+/// without a hint leaves no trailing separator.
+///
+/// ```
+/// use std::fmt;
+///
+/// use errortools::{ErrorExt, Suggest, WithSuggestion};
+///
+/// #[derive(Debug, thiserror::Error)]
+/// enum PortError {
+///     #[error("port in use")]
+///     InUse,
+///     #[error("port closed")]
+///     Closed,
+/// }
+///
+/// impl Suggest for PortError {
+///     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+///         match self {
+///             Self::InUse => f.write_str("help: pass --port"),
+///             Self::Closed => Ok(()),
+///         }
+///     }
+/// }
+///
+/// assert_eq!(PortError::InUse.formatted::<WithSuggestion>().to_string(), "port in use\nhelp: pass --port");
+/// assert_eq!(PortError::Closed.formatted::<WithSuggestion>().to_string(), "port closed");
+/// ```
+pub type WithSuggestion<F = OneLine, S = NewLine> = (F, Then<S, Suggestion>);
+
+/// The error half of [`MainResult`]: owns an error `E` whose `Debug` renders
+/// through the strategy `F`.
+///
+/// ```
+/// use errortools::{Chain, MainError};
+///
+/// #[derive(Debug, thiserror::Error)]
+/// #[error("cannot start")]
+/// struct Start(#[source] Bind);
+///
+/// #[derive(Debug, thiserror::Error)]
+/// #[error("address in use")]
+/// struct Bind;
+///
+/// let error = MainError::<_, Chain>::new(Start(Bind));
+/// assert_eq!(format!("{error:?}"), "cannot start\n└─ address in use");
+/// ```
+// Must never implement `Error`: the blanket `From<S: Error>` below would
+// overlap with std's `From<T> for T`.
+#[derive_where(Clone, PartialEq, Eq, Hash; E)]
+#[must_use = "a `MainError` should be returned from `main` or rendered"]
+pub struct MainError<E, F = OneLine>(E, PhantomData<fn() -> F>);
+
+impl<E, F> MainError<E, F> {
+    /// Wraps `error` so its `Debug` renders through `F`.
+    ///
+    /// ```
+    /// use std::io;
+    ///
+    /// use errortools::MainError;
+    ///
+    /// let error = MainError::<_>::new(io::Error::other("boom"));
+    /// assert_eq!(format!("{error:?}"), "boom");
+    /// ```
+    pub const fn new(error: E) -> Self {
+        Self(error, PhantomData)
+    }
+
+    /// Returns a reference to the wrapped error.
+    ///
+    /// ```
+    /// use std::io;
+    ///
+    /// use errortools::MainError;
+    ///
+    /// let error = MainError::<_>::new(io::Error::other("boom"));
+    /// assert_eq!(error.inner().to_string(), "boom");
+    /// ```
+    pub const fn inner(&self) -> &E {
+        &self.0
+    }
+
+    /// Unwraps the error and drops the strategy.
+    ///
+    /// ```
+    /// use std::io;
+    ///
+    /// use errortools::MainError;
+    ///
+    /// let error = MainError::<_>::new(io::Error::other("boom"));
+    /// assert_eq!(error.into_inner().to_string(), "boom");
+    /// ```
+    pub fn into_inner(self) -> E {
+        self.0
     }
 }
 
-impl<T> DisplaySwapDebug<T> {
-    /// Wraps `error`, swapping its `Debug` and `Display` impls.
-    pub fn new(value: T) -> Self {
-        DisplaySwapDebug(value)
+/// Renders the error through `F` on a fresh formatter. This is what `main`
+/// prints after `Error: `.
+impl<E, F: Format<E>> fmt::Debug for MainError<E, F> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        isolated::<E, F>(&self.0, f)
     }
 }
 
-/// Prints the inner value's `Debug` representation. This is `Display` only
-/// because the wrapper's purpose is to feed a `Debug`-printing context (`main`)
-/// with `Display`-flavored output via the [`fmt::Debug`] impl below.
-impl<D: fmt::Debug> fmt::Display for DisplaySwapDebug<D> {
-    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        fmt::Debug::fmt(&self.0, f)
-    }
-}
-
-/// Prints the inner value's `Display` representation. Used by `main` when it
-/// formats a returned error via `Debug`, yielding human-readable output.
-impl<D: fmt::Display> fmt::Debug for DisplaySwapDebug<D> {
-    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        fmt::Display::fmt(&self.0, f)
-    }
-}
-
-impl<E: Error, F: Format<E>> From<E> for DisplaySwapDebug<Formatted<E, F>> {
-    fn from(value: E) -> Self {
-        DisplaySwapDebug::new(Formatted::new(value))
+/// Builds `E` from `source`, so `?` lifts both `E` and any error `E` converts
+/// from.
+///
+/// ```
+/// use std::io;
+///
+/// use errortools::MainError;
+///
+/// #[derive(Debug, thiserror::Error)]
+/// #[error("cannot read config")]
+/// struct Config(#[from] io::Error);
+///
+/// let error: MainError<Config> = io::Error::other("file missing").into();
+/// assert_eq!(format!("{error:?}"), "cannot read config: file missing");
+/// ```
+impl<S: Error, E: From<S>, F> From<S> for MainError<E, F> {
+    fn from(source: S) -> Self {
+        Self::new(E::from(source))
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{
-        separator::Space,
-        tests::{Error, Inner},
-    };
+    use crate::{ErrorExt, Pretty, Suggest};
 
-    struct Foo;
+    /// An error with a hint when `hint` is non-empty.
+    #[derive(Debug, thiserror::Error)]
+    #[error("port in use")]
+    struct PortInUse {
+        hint: &'static str,
+    }
 
-    impl fmt::Debug for Foo {
+    impl Suggest for PortInUse {
         fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-            f.write_str("Debug")
+            f.write_str(self.hint)
         }
     }
 
-    impl fmt::Display for Foo {
-        fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-            f.write_str("Display")
+    struct TestCase {
+        name: &'static str,
+        hint: &'static str,
+        expected: &'static str,
+    }
+
+    /// 1. Render errors with and without a hint through `WithSuggestion`.
+    /// 2. Expect the hint on the next line, and no trailing newline without a hint.
+    #[test]
+    fn with_suggestion_writes_newline_only_before_hint() {
+        let test_cases = [
+            TestCase {
+                name: "hint",
+                hint: "help: pass --port",
+                expected: "port in use\nhelp: pass --port",
+            },
+            TestCase {
+                name: "no hint",
+                hint: "",
+                expected: "port in use",
+            },
+        ];
+
+        for test_case in test_cases {
+            let error = PortInUse {
+                hint: test_case.hint,
+            };
+
+            let rendered = error.formatted::<WithSuggestion>().to_string();
+
+            assert_eq!(
+                rendered, test_case.expected,
+                "Test case: {}",
+                test_case.name
+            );
         }
     }
 
-    fn test_return() -> MainResult<Error> {
-        Err(Error::One)?;
-        Ok(())
-    }
-
+    /// 1. Wrap an error in `MainError` with `Pretty`.
+    /// 2. Render it with `{:>40?}`.
+    /// 3. Expect the plain `Pretty` output.
     #[test]
-    fn test_swap() {
-        let result = DisplaySwapDebug::new(Foo);
-        assert_eq!(format!("{result:?}"), "Display");
-        assert_eq!(result.to_string(), "Debug");
-    }
+    fn main_error_debug_ignores_flags() {
+        let error = MainError::<_, Pretty>::new(PortInUse { hint: "" });
 
-    #[test]
-    fn test_swap_with_formatted() {
-        let inner = Formatted::<_, OneLine>::new(Error::Two(Inner::A));
-        let wrapped = DisplaySwapDebug::new(inner);
-        // Debug of DisplaySwapDebug = Display of inner = OneLine chain.
-        assert_eq!(format!("{wrapped:?}"), "Two: InnerA");
-        // Display of DisplaySwapDebug = Debug of inner Formatted = error + strategy.
-        assert_eq!(
-            wrapped.to_string(),
-            "Formatted { error: Two(A), format: OneLine }"
-        );
-    }
-
-    #[test]
-    fn test_main_result() {
-        assert_eq!(
-            DisplaySwapDebug::new(test_return().unwrap_err()).to_string(),
-            "One"
-        );
-
-        assert_eq!(
-            DisplaySwapDebug::new(&DisplaySwapDebug::new(Formatted::<_, OneLine>::new(
-                Error::One
-            )))
-            .to_string(),
-            "One"
-        );
-    }
-
-    #[test]
-    fn test_with_suggestion_renders_error_then_hint() {
-        let formatted = Formatted::<_, WithSuggestion>::new(Error::One);
-        assert_eq!(
-            formatted.to_string(),
-            "One\nTry passing --help to see available options."
-        );
-    }
-
-    #[test]
-    fn test_with_suggestion_empty_hint_keeps_separator() {
-        let formatted = Formatted::<_, WithSuggestion>::new(Error::Two(Inner::A));
-        assert_eq!(formatted.to_string(), "Two: InnerA\n");
-    }
-
-    #[test]
-    fn test_with_suggestion_custom_separator() {
-        let formatted = Formatted::<_, WithSuggestion<OneLine, Space>>::new(Error::One);
-        assert_eq!(
-            formatted.to_string(),
-            "One Try passing --help to see available options."
-        );
-    }
-
-    #[test]
-    fn test_main_result_with_suggestion_question_mark() {
-        fn run(err: bool) -> MainResultWithSuggestion<Error> {
-            if err {
-                Err(Error::One)?;
-            }
-            Ok(())
-        }
-
-        run(false).unwrap();
-        let wrapped = run(true).unwrap_err();
-        // Debug of DisplaySwapDebug forwards to inner Display = error chain + \n + hint.
-        assert_eq!(
-            format!("{wrapped:?}"),
-            "One\nTry passing --help to see available options."
-        );
-        // Display of DisplaySwapDebug = Debug of inner Formatted = error + strategy.
-        assert_eq!(
-            wrapped.to_string(),
-            "Formatted { error: One, format: Add(Add(OneLine, NewLine), Suggestion) }"
-        );
-    }
-
-    #[test]
-    fn test_main_result_with_suggestion_exit_code() {
-        use std::process::ExitCode;
-
-        fn main_with_error(err: bool) -> MainResultWithSuggestion<Error, OneLine, ExitCode> {
-            if err {
-                Err(Error::One)?;
-            }
-            Ok(ExitCode::SUCCESS)
-        }
-
-        assert_eq!(main_with_error(false).unwrap(), ExitCode::SUCCESS);
-        let wrapped = main_with_error(true).unwrap_err();
-        assert_eq!(
-            wrapped.0.to_string(),
-            "One\nTry passing --help to see available options."
-        );
-    }
-
-    #[test]
-    fn test_main_result_with_exit_code() {
-        use std::process::ExitCode;
-
-        fn main_with_error(err: bool) -> MainResult<Error, OneLine, ExitCode> {
-            if err {
-                Err(Error::One)?;
-            }
-            Ok(ExitCode::SUCCESS)
-        }
-
-        assert_eq!(main_with_error(false).unwrap(), ExitCode::SUCCESS);
-        assert_eq!(main_with_error(true).unwrap_err().0.to_string(), "One");
+        assert_eq!(format!("{error:>40?}"), "port in use");
     }
 }

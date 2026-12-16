@@ -1,0 +1,883 @@
+pub mod errortools
+pub mod errortools::exit
+pub struct errortools::exit::ExitError<E, F>
+impl<E, F> errortools::exit::ExitError<E, F>
+pub const fn errortools::exit::ExitError<E, F>::code(&self) -> u8
+pub const fn errortools::exit::ExitError<E, F>::inner(&self) -> &E
+impl<E, F: errortools::Format<E>> core::fmt::Debug for errortools::exit::ExitError<E, F>
+pub fn errortools::exit::ExitError<E, F>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<E, F> core::ops::drop::Drop for errortools::exit::ExitError<E, F>
+pub fn errortools::exit::ExitError<E, F>::drop(&mut self)
+impl<S: core::error::Error, E: core::convert::From<S> + errortools::exit::Exit, F> core::convert::From<S> for errortools::exit::ExitError<E, F>
+pub fn errortools::exit::ExitError<E, F>::from(S) -> Self
+impl<E, F> core::marker::Forget for errortools::exit::ExitError<E, F>
+impl<E, F> !core::marker::Freeze for errortools::exit::ExitError<E, F>
+impl<E, F> core::marker::Move for errortools::exit::ExitError<E, F>
+impl<E, F> core::marker::Send for errortools::exit::ExitError<E, F> where E: core::marker::Send
+impl<E, F> core::marker::Sync for errortools::exit::ExitError<E, F> where E: core::marker::Sync
+impl<E, F> core::marker::Unpin for errortools::exit::ExitError<E, F> where E: core::marker::Unpin
+impl<E, F> core::marker::UnsafeUnpin for errortools::exit::ExitError<E, F> where E: core::marker::UnsafeUnpin
+impl<E, F> core::panic::unwind_safe::RefUnwindSafe for errortools::exit::ExitError<E, F> where E: core::panic::unwind_safe::RefUnwindSafe
+impl<E, F> core::panic::unwind_safe::UnwindSafe for errortools::exit::ExitError<E, F> where E: core::panic::unwind_safe::UnwindSafe
+pub trait errortools::exit::Exit
+pub fn errortools::exit::Exit::exit_code(&self) -> u8
+pub type errortools::exit::ExitResult<T, E, F> = core::result::Result<T, errortools::exit::ExitError<E, F>>
+pub enum errortools::Node<E, L>
+pub errortools::Node::Group(L, errortools::ManyErrors<E, L>)
+pub errortools::Node::Leaf(E)
+impl<'de, E, L> serde_core::de::Deserialize<'de> for errortools::Node<E, L> where E: serde_core::de::Deserialize<'de>, L: serde_core::de::Deserialize<'de>
+pub fn errortools::Node<E, L>::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl<E, L> serde_core::ser::Serialize for errortools::Node<E, L> where E: serde_core::ser::Serialize, L: serde_core::ser::Serialize
+pub fn errortools::Node<E, L>::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<E: core::clone::Clone, L: core::clone::Clone> core::clone::Clone for errortools::Node<E, L>
+pub fn errortools::Node<E, L>::clone(&self) -> Self
+impl<E: core::cmp::Eq, L: core::cmp::Eq> core::cmp::Eq for errortools::Node<E, L>
+impl<E: core::cmp::PartialEq, L: core::cmp::PartialEq> core::cmp::PartialEq for errortools::Node<E, L>
+pub fn errortools::Node<E, L>::eq(&self, &Self) -> bool
+impl<E: core::cmp::PartialEq, L: core::cmp::PartialEq> core::marker::StructuralPartialEq for errortools::Node<E, L>
+impl<E: core::fmt::Debug, L: core::fmt::Debug> core::fmt::Debug for errortools::Node<E, L>
+pub fn errortools::Node<E, L>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<E: core::hash::Hash, L: core::hash::Hash> core::hash::Hash for errortools::Node<E, L>
+pub fn errortools::Node<E, L>::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl<E, L> core::marker::Forget for errortools::Node<E, L>
+impl<E, L> core::marker::Freeze for errortools::Node<E, L> where E: core::marker::Freeze, L: core::marker::Freeze
+impl<E, L> core::marker::Move for errortools::Node<E, L>
+impl<E, L> core::marker::Send for errortools::Node<E, L> where L: core::marker::Send, E: core::marker::Send
+impl<E, L> core::marker::Sync for errortools::Node<E, L> where L: core::marker::Sync, E: core::marker::Sync
+impl<E, L> core::marker::Unpin for errortools::Node<E, L> where L: core::marker::Unpin, E: core::marker::Unpin
+impl<E, L> core::marker::UnsafeUnpin for errortools::Node<E, L> where E: core::marker::UnsafeUnpin, L: core::marker::UnsafeUnpin
+impl<E, L> core::panic::unwind_safe::RefUnwindSafe for errortools::Node<E, L> where E: core::panic::unwind_safe::RefUnwindSafe, L: core::panic::unwind_safe::RefUnwindSafe
+impl<E, L> core::panic::unwind_safe::UnwindSafe for errortools::Node<E, L> where E: core::panic::unwind_safe::UnwindSafe, L: core::panic::unwind_safe::UnwindSafe
+pub struct errortools::AsDisplay
+impl core::clone::Clone for errortools::AsDisplay
+pub fn errortools::AsDisplay::clone(&self) -> Self
+impl core::cmp::Eq for errortools::AsDisplay
+impl core::cmp::Ord for errortools::AsDisplay
+pub fn errortools::AsDisplay::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for errortools::AsDisplay
+pub fn errortools::AsDisplay::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for errortools::AsDisplay
+pub fn errortools::AsDisplay::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::default::Default for errortools::AsDisplay
+pub fn errortools::AsDisplay::default() -> Self
+impl core::fmt::Debug for errortools::AsDisplay
+pub fn errortools::AsDisplay::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for errortools::AsDisplay
+pub fn errortools::AsDisplay::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for errortools::AsDisplay
+impl core::marker::StructuralPartialEq for errortools::AsDisplay
+impl<T: core::fmt::Display + ?core::marker::Sized> errortools::Format<T> for errortools::AsDisplay
+pub fn errortools::AsDisplay::fmt(&T, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for errortools::AsDisplay
+impl core::marker::Freeze for errortools::AsDisplay
+impl core::marker::Move for errortools::AsDisplay
+impl core::marker::Send for errortools::AsDisplay
+impl core::marker::Sync for errortools::AsDisplay
+impl core::marker::Unpin for errortools::AsDisplay
+impl core::marker::UnsafeUnpin for errortools::AsDisplay
+impl core::panic::unwind_safe::RefUnwindSafe for errortools::AsDisplay
+impl core::panic::unwind_safe::UnwindSafe for errortools::AsDisplay
+pub struct errortools::Ascii
+impl core::clone::Clone for errortools::Ascii
+pub fn errortools::Ascii::clone(&self) -> Self
+impl core::cmp::Eq for errortools::Ascii
+impl core::cmp::Ord for errortools::Ascii
+pub fn errortools::Ascii::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for errortools::Ascii
+pub fn errortools::Ascii::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for errortools::Ascii
+pub fn errortools::Ascii::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::default::Default for errortools::Ascii
+pub fn errortools::Ascii::default() -> Self
+impl core::fmt::Debug for errortools::Ascii
+pub fn errortools::Ascii::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for errortools::Ascii
+pub fn errortools::Ascii::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for errortools::Ascii
+impl core::marker::StructuralPartialEq for errortools::Ascii
+impl errortools::Glyphs for errortools::Ascii
+pub fn errortools::Ascii::get() -> &'static errortools::GlyphSet
+impl core::marker::Forget for errortools::Ascii
+impl core::marker::Freeze for errortools::Ascii
+impl core::marker::Move for errortools::Ascii
+impl core::marker::Send for errortools::Ascii
+impl core::marker::Sync for errortools::Ascii
+impl core::marker::Unpin for errortools::Ascii
+impl core::marker::UnsafeUnpin for errortools::Ascii
+impl core::panic::unwind_safe::RefUnwindSafe for errortools::Ascii
+impl core::panic::unwind_safe::UnwindSafe for errortools::Ascii
+pub struct errortools::Auto
+impl core::clone::Clone for errortools::Auto
+pub fn errortools::Auto::clone(&self) -> Self
+impl core::cmp::Eq for errortools::Auto
+impl core::cmp::Ord for errortools::Auto
+pub fn errortools::Auto::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for errortools::Auto
+pub fn errortools::Auto::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for errortools::Auto
+pub fn errortools::Auto::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::default::Default for errortools::Auto
+pub fn errortools::Auto::default() -> Self
+impl core::fmt::Debug for errortools::Auto
+pub fn errortools::Auto::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for errortools::Auto
+pub fn errortools::Auto::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for errortools::Auto
+impl core::marker::StructuralPartialEq for errortools::Auto
+impl errortools::Glyphs for errortools::Auto
+pub fn errortools::Auto::get() -> &'static errortools::GlyphSet
+impl core::marker::Forget for errortools::Auto
+impl core::marker::Freeze for errortools::Auto
+impl core::marker::Move for errortools::Auto
+impl core::marker::Send for errortools::Auto
+impl core::marker::Sync for errortools::Auto
+impl core::marker::Unpin for errortools::Auto
+impl core::marker::UnsafeUnpin for errortools::Auto
+impl core::panic::unwind_safe::RefUnwindSafe for errortools::Auto
+impl core::panic::unwind_safe::UnwindSafe for errortools::Auto
+pub struct errortools::Bullets
+impl core::clone::Clone for errortools::Bullets
+pub fn errortools::Bullets::clone(&self) -> Self
+impl core::cmp::Eq for errortools::Bullets
+impl core::cmp::Ord for errortools::Bullets
+pub fn errortools::Bullets::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for errortools::Bullets
+pub fn errortools::Bullets::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for errortools::Bullets
+pub fn errortools::Bullets::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::default::Default for errortools::Bullets
+pub fn errortools::Bullets::default() -> Self
+impl core::fmt::Debug for errortools::Bullets
+pub fn errortools::Bullets::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for errortools::Bullets
+pub fn errortools::Bullets::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for errortools::Bullets
+impl core::marker::StructuralPartialEq for errortools::Bullets
+impl<E: core::error::Error, L: core::fmt::Display> errortools::Format<errortools::ManyErrors<E, L>> for errortools::Bullets
+pub fn errortools::Bullets::fmt(&errortools::ManyErrors<E, L>, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for errortools::Bullets
+impl core::marker::Freeze for errortools::Bullets
+impl core::marker::Move for errortools::Bullets
+impl core::marker::Send for errortools::Bullets
+impl core::marker::Sync for errortools::Bullets
+impl core::marker::Unpin for errortools::Bullets
+impl core::marker::UnsafeUnpin for errortools::Bullets
+impl core::panic::unwind_safe::RefUnwindSafe for errortools::Bullets
+impl core::panic::unwind_safe::UnwindSafe for errortools::Bullets
+pub struct errortools::Chain<G: errortools::Glyphs>(_)
+impl<E: core::error::Error + ?core::marker::Sized, G: errortools::Glyphs> errortools::Format<E> for errortools::Chain<G>
+pub fn errortools::Chain<G>::fmt(&E, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<G: errortools::Glyphs + core::fmt::Debug + core::default::Default> core::fmt::Debug for errortools::Chain<G>
+pub fn errortools::Chain<G>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<G: errortools::Glyphs> core::clone::Clone for errortools::Chain<G>
+pub fn errortools::Chain<G>::clone(&self) -> Self
+impl<G: errortools::Glyphs> core::cmp::Eq for errortools::Chain<G>
+impl<G: errortools::Glyphs> core::cmp::PartialEq for errortools::Chain<G>
+pub fn errortools::Chain<G>::eq(&self, &Self) -> bool
+impl<G: errortools::Glyphs> core::default::Default for errortools::Chain<G>
+pub fn errortools::Chain<G>::default() -> Self
+impl<G: errortools::Glyphs> core::hash::Hash for errortools::Chain<G>
+pub fn errortools::Chain<G>::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl<G: errortools::Glyphs> core::marker::Copy for errortools::Chain<G>
+impl<G> core::marker::Forget for errortools::Chain<G>
+impl<G> core::marker::Freeze for errortools::Chain<G>
+impl<G> core::marker::Move for errortools::Chain<G>
+impl<G> core::marker::Send for errortools::Chain<G>
+impl<G> core::marker::Sync for errortools::Chain<G>
+impl<G> core::marker::Unpin for errortools::Chain<G>
+impl<G> core::marker::UnsafeUnpin for errortools::Chain<G>
+impl<G> core::panic::unwind_safe::RefUnwindSafe for errortools::Chain<G>
+impl<G> core::panic::unwind_safe::UnwindSafe for errortools::Chain<G>
+pub struct errortools::ColonSpace
+impl core::clone::Clone for errortools::ColonSpace
+pub fn errortools::ColonSpace::clone(&self) -> Self
+impl core::cmp::Eq for errortools::ColonSpace
+impl core::cmp::Ord for errortools::ColonSpace
+pub fn errortools::ColonSpace::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for errortools::ColonSpace
+pub fn errortools::ColonSpace::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for errortools::ColonSpace
+pub fn errortools::ColonSpace::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::default::Default for errortools::ColonSpace
+pub fn errortools::ColonSpace::default() -> Self
+impl core::fmt::Debug for errortools::ColonSpace
+pub fn errortools::ColonSpace::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for errortools::ColonSpace
+pub fn errortools::ColonSpace::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for errortools::ColonSpace
+impl core::marker::StructuralPartialEq for errortools::ColonSpace
+impl errortools::Sep for errortools::ColonSpace
+pub const errortools::ColonSpace::SEP: &'static str
+impl core::marker::Forget for errortools::ColonSpace
+impl core::marker::Freeze for errortools::ColonSpace
+impl core::marker::Move for errortools::ColonSpace
+impl core::marker::Send for errortools::ColonSpace
+impl core::marker::Sync for errortools::ColonSpace
+impl core::marker::Unpin for errortools::ColonSpace
+impl core::marker::UnsafeUnpin for errortools::ColonSpace
+impl core::panic::unwind_safe::RefUnwindSafe for errortools::ColonSpace
+impl core::panic::unwind_safe::UnwindSafe for errortools::ColonSpace
+pub struct errortools::DisplayPath<P>(_)
+impl<P> errortools::DisplayPath<P>
+pub const fn errortools::DisplayPath<P>::inner(&self) -> &P
+pub fn errortools::DisplayPath<P>::into_inner(self) -> P
+pub const fn errortools::DisplayPath<P>::new(P) -> Self
+impl<P: core::clone::Clone> core::clone::Clone for errortools::DisplayPath<P>
+pub fn errortools::DisplayPath<P>::clone(&self) -> Self
+impl<P: core::cmp::Eq> core::cmp::Eq for errortools::DisplayPath<P>
+impl<P: core::cmp::PartialEq> core::cmp::PartialEq for errortools::DisplayPath<P>
+pub fn errortools::DisplayPath<P>::eq(&self, &Self) -> bool
+impl<P: core::cmp::PartialEq> core::marker::StructuralPartialEq for errortools::DisplayPath<P>
+impl<P: core::convert::AsRef<std::path::Path>> core::fmt::Debug for errortools::DisplayPath<P>
+pub fn errortools::DisplayPath<P>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<P: core::convert::AsRef<std::path::Path>> core::fmt::Display for errortools::DisplayPath<P>
+pub fn errortools::DisplayPath<P>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<P: core::hash::Hash> core::hash::Hash for errortools::DisplayPath<P>
+pub fn errortools::DisplayPath<P>::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl<P: core::marker::Copy> core::marker::Copy for errortools::DisplayPath<P>
+impl<P> core::convert::From<P> for errortools::DisplayPath<P>
+pub fn errortools::DisplayPath<P>::from(P) -> Self
+impl<P> core::marker::Forget for errortools::DisplayPath<P>
+impl<P> core::marker::Freeze for errortools::DisplayPath<P> where P: core::marker::Freeze
+impl<P> core::marker::Move for errortools::DisplayPath<P>
+impl<P> core::marker::Send for errortools::DisplayPath<P> where P: core::marker::Send
+impl<P> core::marker::Sync for errortools::DisplayPath<P> where P: core::marker::Sync
+impl<P> core::marker::Unpin for errortools::DisplayPath<P> where P: core::marker::Unpin
+impl<P> core::marker::UnsafeUnpin for errortools::DisplayPath<P> where P: core::marker::UnsafeUnpin
+impl<P> core::panic::unwind_safe::RefUnwindSafe for errortools::DisplayPath<P> where P: core::panic::unwind_safe::RefUnwindSafe
+impl<P> core::panic::unwind_safe::UnwindSafe for errortools::DisplayPath<P> where P: core::panic::unwind_safe::UnwindSafe
+pub struct errortools::Empty
+impl core::clone::Clone for errortools::Empty
+pub fn errortools::Empty::clone(&self) -> Self
+impl core::cmp::Eq for errortools::Empty
+impl core::cmp::Ord for errortools::Empty
+pub fn errortools::Empty::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for errortools::Empty
+pub fn errortools::Empty::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for errortools::Empty
+pub fn errortools::Empty::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::default::Default for errortools::Empty
+pub fn errortools::Empty::default() -> Self
+impl core::fmt::Debug for errortools::Empty
+pub fn errortools::Empty::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for errortools::Empty
+pub fn errortools::Empty::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for errortools::Empty
+impl core::marker::StructuralPartialEq for errortools::Empty
+impl<T: ?core::marker::Sized> errortools::Format<T> for errortools::Empty
+pub fn errortools::Empty::fmt(&T, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for errortools::Empty
+impl core::marker::Freeze for errortools::Empty
+impl core::marker::Move for errortools::Empty
+impl core::marker::Send for errortools::Empty
+impl core::marker::Sync for errortools::Empty
+impl core::marker::Unpin for errortools::Empty
+impl core::marker::UnsafeUnpin for errortools::Empty
+impl core::panic::unwind_safe::RefUnwindSafe for errortools::Empty
+impl core::panic::unwind_safe::UnwindSafe for errortools::Empty
+pub struct errortools::Formatted<T, F>(_, _)
+impl<T, F> errortools::Formatted<T, F>
+pub const fn errortools::Formatted<T, F>::inner(&self) -> &T
+pub fn errortools::Formatted<T, F>::into_inner(self) -> T
+pub const fn errortools::Formatted<T, F>::new(T) -> Self
+impl<T, F: errortools::Format<T>> core::fmt::Debug for errortools::Formatted<T, F>
+pub fn errortools::Formatted<T, F>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<T, F: errortools::Format<T>> core::fmt::Display for errortools::Formatted<T, F>
+pub fn errortools::Formatted<T, F>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<T, F> core::clone::Clone for errortools::Formatted<T, F> where T: core::clone::Clone
+pub fn errortools::Formatted<T, F>::clone(&self) -> Self
+impl<T, F> core::cmp::Eq for errortools::Formatted<T, F> where T: core::cmp::Eq
+impl<T, F> core::cmp::PartialEq for errortools::Formatted<T, F> where T: core::cmp::PartialEq
+pub fn errortools::Formatted<T, F>::eq(&self, &Self) -> bool
+impl<T, F> core::hash::Hash for errortools::Formatted<T, F> where T: core::hash::Hash
+pub fn errortools::Formatted<T, F>::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl<T, F> core::marker::Copy for errortools::Formatted<T, F> where T: core::marker::Copy
+impl<T, F> core::marker::Forget for errortools::Formatted<T, F>
+impl<T, F> core::marker::Freeze for errortools::Formatted<T, F> where T: core::marker::Freeze
+impl<T, F> core::marker::Move for errortools::Formatted<T, F>
+impl<T, F> core::marker::Send for errortools::Formatted<T, F> where T: core::marker::Send
+impl<T, F> core::marker::Sync for errortools::Formatted<T, F> where T: core::marker::Sync
+impl<T, F> core::marker::Unpin for errortools::Formatted<T, F> where T: core::marker::Unpin
+impl<T, F> core::marker::UnsafeUnpin for errortools::Formatted<T, F> where T: core::marker::UnsafeUnpin
+impl<T, F> core::panic::unwind_safe::RefUnwindSafe for errortools::Formatted<T, F> where T: core::panic::unwind_safe::RefUnwindSafe
+impl<T, F> core::panic::unwind_safe::UnwindSafe for errortools::Formatted<T, F> where T: core::panic::unwind_safe::UnwindSafe
+pub struct errortools::GlyphSet
+pub errortools::GlyphSet::branch: &'static str
+pub errortools::GlyphSet::gap: &'static str
+pub errortools::GlyphSet::last: &'static str
+pub errortools::GlyphSet::pipe: &'static str
+impl core::clone::Clone for errortools::GlyphSet
+pub fn errortools::GlyphSet::clone(&self) -> Self
+impl core::cmp::Eq for errortools::GlyphSet
+impl core::cmp::PartialEq for errortools::GlyphSet
+pub fn errortools::GlyphSet::eq(&self, &Self) -> bool
+impl core::fmt::Debug for errortools::GlyphSet
+pub fn errortools::GlyphSet::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for errortools::GlyphSet
+pub fn errortools::GlyphSet::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for errortools::GlyphSet
+impl core::marker::StructuralPartialEq for errortools::GlyphSet
+impl core::marker::Forget for errortools::GlyphSet
+impl core::marker::Freeze for errortools::GlyphSet
+impl core::marker::Move for errortools::GlyphSet
+impl core::marker::Send for errortools::GlyphSet
+impl core::marker::Sync for errortools::GlyphSet
+impl core::marker::Unpin for errortools::GlyphSet
+impl core::marker::UnsafeUnpin for errortools::GlyphSet
+impl core::panic::unwind_safe::RefUnwindSafe for errortools::GlyphSet
+impl core::panic::unwind_safe::UnwindSafe for errortools::GlyphSet
+pub struct errortools::Joined
+impl core::clone::Clone for errortools::Joined
+pub fn errortools::Joined::clone(&self) -> Self
+impl core::cmp::Eq for errortools::Joined
+impl core::cmp::Ord for errortools::Joined
+pub fn errortools::Joined::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for errortools::Joined
+pub fn errortools::Joined::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for errortools::Joined
+pub fn errortools::Joined::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::default::Default for errortools::Joined
+pub fn errortools::Joined::default() -> Self
+impl core::fmt::Debug for errortools::Joined
+pub fn errortools::Joined::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for errortools::Joined
+pub fn errortools::Joined::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for errortools::Joined
+impl core::marker::StructuralPartialEq for errortools::Joined
+impl<E: core::error::Error, L: core::fmt::Display> errortools::Format<errortools::ManyErrors<E, L>> for errortools::Joined
+pub fn errortools::Joined::fmt(&errortools::ManyErrors<E, L>, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for errortools::Joined
+impl core::marker::Freeze for errortools::Joined
+impl core::marker::Move for errortools::Joined
+impl core::marker::Send for errortools::Joined
+impl core::marker::Sync for errortools::Joined
+impl core::marker::Unpin for errortools::Joined
+impl core::marker::UnsafeUnpin for errortools::Joined
+impl core::panic::unwind_safe::RefUnwindSafe for errortools::Joined
+impl core::panic::unwind_safe::UnwindSafe for errortools::Joined
+pub struct errortools::Json
+impl core::clone::Clone for errortools::Json
+pub fn errortools::Json::clone(&self) -> Self
+impl core::cmp::Eq for errortools::Json
+impl core::cmp::Ord for errortools::Json
+pub fn errortools::Json::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for errortools::Json
+pub fn errortools::Json::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for errortools::Json
+pub fn errortools::Json::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::default::Default for errortools::Json
+pub fn errortools::Json::default() -> Self
+impl core::fmt::Debug for errortools::Json
+pub fn errortools::Json::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for errortools::Json
+pub fn errortools::Json::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for errortools::Json
+impl core::marker::StructuralPartialEq for errortools::Json
+impl<E: core::error::Error + ?core::marker::Sized> errortools::Format<E> for errortools::Json
+pub fn errortools::Json::fmt(&E, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for errortools::Json
+impl core::marker::Freeze for errortools::Json
+impl core::marker::Move for errortools::Json
+impl core::marker::Send for errortools::Json
+impl core::marker::Sync for errortools::Json
+impl core::marker::Unpin for errortools::Json
+impl core::marker::UnsafeUnpin for errortools::Json
+impl core::panic::unwind_safe::RefUnwindSafe for errortools::Json
+impl core::panic::unwind_safe::UnwindSafe for errortools::Json
+pub struct errortools::List
+impl core::clone::Clone for errortools::List
+pub fn errortools::List::clone(&self) -> Self
+impl core::cmp::Eq for errortools::List
+impl core::cmp::Ord for errortools::List
+pub fn errortools::List::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for errortools::List
+pub fn errortools::List::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for errortools::List
+pub fn errortools::List::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::default::Default for errortools::List
+pub fn errortools::List::default() -> Self
+impl core::fmt::Debug for errortools::List
+pub fn errortools::List::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for errortools::List
+pub fn errortools::List::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for errortools::List
+impl core::marker::StructuralPartialEq for errortools::List
+impl<E: core::error::Error, L: core::fmt::Display> errortools::Format<errortools::ManyErrors<E, L>> for errortools::List
+pub fn errortools::List::fmt(&errortools::ManyErrors<E, L>, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for errortools::List
+impl core::marker::Freeze for errortools::List
+impl core::marker::Move for errortools::List
+impl core::marker::Send for errortools::List
+impl core::marker::Sync for errortools::List
+impl core::marker::Unpin for errortools::List
+impl core::marker::UnsafeUnpin for errortools::List
+impl core::panic::unwind_safe::RefUnwindSafe for errortools::List
+impl core::panic::unwind_safe::UnwindSafe for errortools::List
+pub struct errortools::MainError<E, F>(_, _)
+impl<E, F> errortools::MainError<E, F>
+pub const fn errortools::MainError<E, F>::inner(&self) -> &E
+pub fn errortools::MainError<E, F>::into_inner(self) -> E
+pub const fn errortools::MainError<E, F>::new(E) -> Self
+impl<E, F: errortools::Format<E>> core::fmt::Debug for errortools::MainError<E, F>
+pub fn errortools::MainError<E, F>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<E, F> core::clone::Clone for errortools::MainError<E, F> where E: core::clone::Clone
+pub fn errortools::MainError<E, F>::clone(&self) -> Self
+impl<E, F> core::cmp::Eq for errortools::MainError<E, F> where E: core::cmp::Eq
+impl<E, F> core::cmp::PartialEq for errortools::MainError<E, F> where E: core::cmp::PartialEq
+pub fn errortools::MainError<E, F>::eq(&self, &Self) -> bool
+impl<E, F> core::hash::Hash for errortools::MainError<E, F> where E: core::hash::Hash
+pub fn errortools::MainError<E, F>::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl<S: core::error::Error, E: core::convert::From<S>, F> core::convert::From<S> for errortools::MainError<E, F>
+pub fn errortools::MainError<E, F>::from(S) -> Self
+impl<E, F> core::marker::Forget for errortools::MainError<E, F>
+impl<E, F> core::marker::Freeze for errortools::MainError<E, F> where E: core::marker::Freeze
+impl<E, F> core::marker::Move for errortools::MainError<E, F>
+impl<E, F> core::marker::Send for errortools::MainError<E, F> where E: core::marker::Send
+impl<E, F> core::marker::Sync for errortools::MainError<E, F> where E: core::marker::Sync
+impl<E, F> core::marker::Unpin for errortools::MainError<E, F> where E: core::marker::Unpin
+impl<E, F> core::marker::UnsafeUnpin for errortools::MainError<E, F> where E: core::marker::UnsafeUnpin
+impl<E, F> core::panic::unwind_safe::RefUnwindSafe for errortools::MainError<E, F> where E: core::panic::unwind_safe::RefUnwindSafe
+impl<E, F> core::panic::unwind_safe::UnwindSafe for errortools::MainError<E, F> where E: core::panic::unwind_safe::UnwindSafe
+pub struct errortools::ManyErrors<E, L>(_)
+impl<E, L> errortools::ManyErrors<E, L>
+pub fn errortools::ManyErrors<E, L>::check<T>(&mut self, core::result::Result<T, E>) -> core::option::Option<T>
+pub fn errortools::ManyErrors<E, L>::into_result<T>(self, T) -> core::result::Result<T, Self>
+pub fn errortools::ManyErrors<E, L>::is_empty(&self) -> bool
+pub fn errortools::ManyErrors<E, L>::leaves(&self) -> impl core::iter::traits::iterator::Iterator<Item = &E> + use<'_, E, L>
+pub fn errortools::ManyErrors<E, L>::len(&self) -> usize
+pub fn errortools::ManyErrors<E, L>::map<E2>(self, impl core::ops::function::FnMut(E) -> E2) -> errortools::ManyErrors<E2, L>
+pub fn errortools::ManyErrors<E, L>::map_labels<L2>(self, impl core::ops::function::FnMut(L) -> L2) -> errortools::ManyErrors<E, L2>
+pub fn errortools::ManyErrors<E, L>::nodes(&self) -> core::slice::iter::Iter<'_, errortools::Node<E, L>>
+pub fn errortools::ManyErrors<E, L>::push(&mut self, E)
+pub fn errortools::ManyErrors<E, L>::push_group(&mut self, L, errortools::ManyErrors<E, L>)
+pub fn errortools::ManyErrors<E, L>::push_node(&mut self, errortools::Node<E, L>)
+impl<E> errortools::ManyErrors<E>
+pub const fn errortools::ManyErrors<E>::new() -> Self
+impl<'a, E, L> core::iter::traits::collect::IntoIterator for &'a errortools::ManyErrors<E, L>
+pub type &'a errortools::ManyErrors<E, L>::IntoIter = core::slice::iter::Iter<'a, errortools::Node<E, L>>
+pub type &'a errortools::ManyErrors<E, L>::Item = &'a errortools::Node<E, L>
+pub fn &'a errortools::ManyErrors<E, L>::into_iter(self) -> Self::IntoIter
+impl<'de, E, L> serde_core::de::Deserialize<'de> for errortools::ManyErrors<E, L> where E: serde_core::de::Deserialize<'de>, L: serde_core::de::Deserialize<'de>
+pub fn errortools::ManyErrors<E, L>::deserialize<D: serde_core::de::Deserializer<'de>>(D) -> core::result::Result<Self, <D as serde_core::de::Deserializer>::Error>
+impl<E, L> core::default::Default for errortools::ManyErrors<E, L>
+pub fn errortools::ManyErrors<E, L>::default() -> Self
+impl<E, L> core::iter::traits::collect::Extend<E> for errortools::ManyErrors<E, L>
+pub fn errortools::ManyErrors<E, L>::extend<I: core::iter::traits::collect::IntoIterator<Item = E>>(&mut self, I)
+impl<E, L> core::iter::traits::collect::FromIterator<E> for errortools::ManyErrors<E, L>
+pub fn errortools::ManyErrors<E, L>::from_iter<I: core::iter::traits::collect::IntoIterator<Item = E>>(I) -> Self
+impl<E, L> core::iter::traits::collect::IntoIterator for errortools::ManyErrors<E, L>
+pub type errortools::ManyErrors<E, L>::IntoIter = alloc::vec::into_iter::IntoIter<errortools::Node<E, L>>
+pub type errortools::ManyErrors<E, L>::Item = errortools::Node<E, L>
+pub fn errortools::ManyErrors<E, L>::into_iter(self) -> Self::IntoIter
+impl<E, L> serde_core::ser::Serialize for errortools::ManyErrors<E, L> where E: serde_core::ser::Serialize, L: serde_core::ser::Serialize
+pub fn errortools::ManyErrors<E, L>::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<E: core::clone::Clone, L: core::clone::Clone> core::clone::Clone for errortools::ManyErrors<E, L>
+pub fn errortools::ManyErrors<E, L>::clone(&self) -> Self
+impl<E: core::cmp::Eq, L: core::cmp::Eq> core::cmp::Eq for errortools::ManyErrors<E, L>
+impl<E: core::cmp::PartialEq, L: core::cmp::PartialEq> core::cmp::PartialEq for errortools::ManyErrors<E, L>
+pub fn errortools::ManyErrors<E, L>::eq(&self, &Self) -> bool
+impl<E: core::cmp::PartialEq, L: core::cmp::PartialEq> core::marker::StructuralPartialEq for errortools::ManyErrors<E, L>
+impl<E: core::error::Error, L: core::fmt::Display + core::fmt::Debug> core::error::Error for errortools::ManyErrors<E, L>
+impl<E: core::error::Error, L: core::fmt::Display, G: errortools::Glyphs> errortools::Format<errortools::ManyErrors<E, L>> for errortools::Tree<G>
+pub fn errortools::Tree<G>::fmt(&errortools::ManyErrors<E, L>, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<E: core::error::Error, L: core::fmt::Display> core::fmt::Display for errortools::ManyErrors<E, L>
+pub fn errortools::ManyErrors<E, L>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<E: core::error::Error, L: core::fmt::Display> errortools::Format<errortools::ManyErrors<E, L>> for errortools::Bullets
+pub fn errortools::Bullets::fmt(&errortools::ManyErrors<E, L>, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<E: core::error::Error, L: core::fmt::Display> errortools::Format<errortools::ManyErrors<E, L>> for errortools::Joined
+pub fn errortools::Joined::fmt(&errortools::ManyErrors<E, L>, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<E: core::error::Error, L: core::fmt::Display> errortools::Format<errortools::ManyErrors<E, L>> for errortools::List
+pub fn errortools::List::fmt(&errortools::ManyErrors<E, L>, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<E: core::fmt::Debug, L: core::fmt::Debug> core::fmt::Debug for errortools::ManyErrors<E, L>
+pub fn errortools::ManyErrors<E, L>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<E: core::hash::Hash, L: core::hash::Hash> core::hash::Hash for errortools::ManyErrors<E, L>
+pub fn errortools::ManyErrors<E, L>::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl<E, L> core::marker::Forget for errortools::ManyErrors<E, L>
+impl<E, L> core::marker::Freeze for errortools::ManyErrors<E, L>
+impl<E, L> core::marker::Move for errortools::ManyErrors<E, L>
+impl<E, L> core::marker::Send for errortools::ManyErrors<E, L> where L: core::marker::Send, E: core::marker::Send
+impl<E, L> core::marker::Sync for errortools::ManyErrors<E, L> where L: core::marker::Sync, E: core::marker::Sync
+impl<E, L> core::marker::Unpin for errortools::ManyErrors<E, L> where L: core::marker::Unpin, E: core::marker::Unpin
+impl<E, L> core::marker::UnsafeUnpin for errortools::ManyErrors<E, L>
+impl<E, L> core::panic::unwind_safe::RefUnwindSafe for errortools::ManyErrors<E, L> where E: core::panic::unwind_safe::RefUnwindSafe, L: core::panic::unwind_safe::RefUnwindSafe
+impl<E, L> core::panic::unwind_safe::UnwindSafe for errortools::ManyErrors<E, L> where E: core::panic::unwind_safe::UnwindSafe, L: core::panic::unwind_safe::UnwindSafe
+pub struct errortools::NewLine
+impl core::clone::Clone for errortools::NewLine
+pub fn errortools::NewLine::clone(&self) -> Self
+impl core::cmp::Eq for errortools::NewLine
+impl core::cmp::Ord for errortools::NewLine
+pub fn errortools::NewLine::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for errortools::NewLine
+pub fn errortools::NewLine::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for errortools::NewLine
+pub fn errortools::NewLine::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::default::Default for errortools::NewLine
+pub fn errortools::NewLine::default() -> Self
+impl core::fmt::Debug for errortools::NewLine
+pub fn errortools::NewLine::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for errortools::NewLine
+pub fn errortools::NewLine::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for errortools::NewLine
+impl core::marker::StructuralPartialEq for errortools::NewLine
+impl errortools::Sep for errortools::NewLine
+pub const errortools::NewLine::SEP: &'static str
+impl core::marker::Forget for errortools::NewLine
+impl core::marker::Freeze for errortools::NewLine
+impl core::marker::Move for errortools::NewLine
+impl core::marker::Send for errortools::NewLine
+impl core::marker::Sync for errortools::NewLine
+impl core::marker::Unpin for errortools::NewLine
+impl core::marker::UnsafeUnpin for errortools::NewLine
+impl core::panic::unwind_safe::RefUnwindSafe for errortools::NewLine
+impl core::panic::unwind_safe::UnwindSafe for errortools::NewLine
+pub struct errortools::OneLine<S: errortools::Sep>(_)
+impl<E: core::error::Error + ?core::marker::Sized, S: errortools::Sep> errortools::Format<E> for errortools::OneLine<S>
+pub fn errortools::OneLine<S>::fmt(&E, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<S: errortools::Sep + core::fmt::Debug + core::default::Default> core::fmt::Debug for errortools::OneLine<S>
+pub fn errortools::OneLine<S>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<S: errortools::Sep> core::clone::Clone for errortools::OneLine<S>
+pub fn errortools::OneLine<S>::clone(&self) -> Self
+impl<S: errortools::Sep> core::cmp::Eq for errortools::OneLine<S>
+impl<S: errortools::Sep> core::cmp::PartialEq for errortools::OneLine<S>
+pub fn errortools::OneLine<S>::eq(&self, &Self) -> bool
+impl<S: errortools::Sep> core::default::Default for errortools::OneLine<S>
+pub fn errortools::OneLine<S>::default() -> Self
+impl<S: errortools::Sep> core::hash::Hash for errortools::OneLine<S>
+pub fn errortools::OneLine<S>::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl<S: errortools::Sep> core::marker::Copy for errortools::OneLine<S>
+impl<S> core::marker::Forget for errortools::OneLine<S>
+impl<S> core::marker::Freeze for errortools::OneLine<S>
+impl<S> core::marker::Move for errortools::OneLine<S>
+impl<S> core::marker::Send for errortools::OneLine<S>
+impl<S> core::marker::Sync for errortools::OneLine<S>
+impl<S> core::marker::Unpin for errortools::OneLine<S>
+impl<S> core::marker::UnsafeUnpin for errortools::OneLine<S>
+impl<S> core::panic::unwind_safe::RefUnwindSafe for errortools::OneLine<S>
+impl<S> core::panic::unwind_safe::UnwindSafe for errortools::OneLine<S>
+pub struct errortools::Pretty
+impl core::clone::Clone for errortools::Pretty
+pub fn errortools::Pretty::clone(&self) -> Self
+impl core::cmp::Eq for errortools::Pretty
+impl core::cmp::Ord for errortools::Pretty
+pub fn errortools::Pretty::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for errortools::Pretty
+pub fn errortools::Pretty::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for errortools::Pretty
+pub fn errortools::Pretty::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::default::Default for errortools::Pretty
+pub fn errortools::Pretty::default() -> Self
+impl core::fmt::Debug for errortools::Pretty
+pub fn errortools::Pretty::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for errortools::Pretty
+pub fn errortools::Pretty::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for errortools::Pretty
+impl core::marker::StructuralPartialEq for errortools::Pretty
+impl<E: core::error::Error + ?core::marker::Sized> errortools::Format<E> for errortools::Pretty
+pub fn errortools::Pretty::fmt(&E, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for errortools::Pretty
+impl core::marker::Freeze for errortools::Pretty
+impl core::marker::Move for errortools::Pretty
+impl core::marker::Send for errortools::Pretty
+impl core::marker::Sync for errortools::Pretty
+impl core::marker::Unpin for errortools::Pretty
+impl core::marker::UnsafeUnpin for errortools::Pretty
+impl core::panic::unwind_safe::RefUnwindSafe for errortools::Pretty
+impl core::panic::unwind_safe::UnwindSafe for errortools::Pretty
+pub struct errortools::SemicolonSpace
+impl core::clone::Clone for errortools::SemicolonSpace
+pub fn errortools::SemicolonSpace::clone(&self) -> Self
+impl core::cmp::Eq for errortools::SemicolonSpace
+impl core::cmp::Ord for errortools::SemicolonSpace
+pub fn errortools::SemicolonSpace::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for errortools::SemicolonSpace
+pub fn errortools::SemicolonSpace::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for errortools::SemicolonSpace
+pub fn errortools::SemicolonSpace::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::default::Default for errortools::SemicolonSpace
+pub fn errortools::SemicolonSpace::default() -> Self
+impl core::fmt::Debug for errortools::SemicolonSpace
+pub fn errortools::SemicolonSpace::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for errortools::SemicolonSpace
+pub fn errortools::SemicolonSpace::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for errortools::SemicolonSpace
+impl core::marker::StructuralPartialEq for errortools::SemicolonSpace
+impl errortools::Sep for errortools::SemicolonSpace
+pub const errortools::SemicolonSpace::SEP: &'static str
+impl core::marker::Forget for errortools::SemicolonSpace
+impl core::marker::Freeze for errortools::SemicolonSpace
+impl core::marker::Move for errortools::SemicolonSpace
+impl core::marker::Send for errortools::SemicolonSpace
+impl core::marker::Sync for errortools::SemicolonSpace
+impl core::marker::Unpin for errortools::SemicolonSpace
+impl core::marker::UnsafeUnpin for errortools::SemicolonSpace
+impl core::panic::unwind_safe::RefUnwindSafe for errortools::SemicolonSpace
+impl core::panic::unwind_safe::UnwindSafe for errortools::SemicolonSpace
+pub struct errortools::Space
+impl core::clone::Clone for errortools::Space
+pub fn errortools::Space::clone(&self) -> Self
+impl core::cmp::Eq for errortools::Space
+impl core::cmp::Ord for errortools::Space
+pub fn errortools::Space::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for errortools::Space
+pub fn errortools::Space::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for errortools::Space
+pub fn errortools::Space::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::default::Default for errortools::Space
+pub fn errortools::Space::default() -> Self
+impl core::fmt::Debug for errortools::Space
+pub fn errortools::Space::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for errortools::Space
+pub fn errortools::Space::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for errortools::Space
+impl core::marker::StructuralPartialEq for errortools::Space
+impl errortools::Sep for errortools::Space
+pub const errortools::Space::SEP: &'static str
+impl core::marker::Forget for errortools::Space
+impl core::marker::Freeze for errortools::Space
+impl core::marker::Move for errortools::Space
+impl core::marker::Send for errortools::Space
+impl core::marker::Sync for errortools::Space
+impl core::marker::Unpin for errortools::Space
+impl core::marker::UnsafeUnpin for errortools::Space
+impl core::panic::unwind_safe::RefUnwindSafe for errortools::Space
+impl core::panic::unwind_safe::UnwindSafe for errortools::Space
+pub struct errortools::Suggestion
+impl core::clone::Clone for errortools::Suggestion
+pub fn errortools::Suggestion::clone(&self) -> Self
+impl core::cmp::Eq for errortools::Suggestion
+impl core::cmp::Ord for errortools::Suggestion
+pub fn errortools::Suggestion::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for errortools::Suggestion
+pub fn errortools::Suggestion::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for errortools::Suggestion
+pub fn errortools::Suggestion::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::default::Default for errortools::Suggestion
+pub fn errortools::Suggestion::default() -> Self
+impl core::fmt::Debug for errortools::Suggestion
+pub fn errortools::Suggestion::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for errortools::Suggestion
+pub fn errortools::Suggestion::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for errortools::Suggestion
+impl core::marker::StructuralPartialEq for errortools::Suggestion
+impl<E: errortools::Suggest + ?core::marker::Sized> errortools::Format<E> for errortools::Suggestion
+pub fn errortools::Suggestion::fmt(&E, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for errortools::Suggestion
+impl core::marker::Freeze for errortools::Suggestion
+impl core::marker::Move for errortools::Suggestion
+impl core::marker::Send for errortools::Suggestion
+impl core::marker::Sync for errortools::Suggestion
+impl core::marker::Unpin for errortools::Suggestion
+impl core::marker::UnsafeUnpin for errortools::Suggestion
+impl core::panic::unwind_safe::RefUnwindSafe for errortools::Suggestion
+impl core::panic::unwind_safe::UnwindSafe for errortools::Suggestion
+pub struct errortools::Then<S, R>(_)
+impl<S, R> core::clone::Clone for errortools::Then<S, R>
+pub fn errortools::Then<S, R>::clone(&self) -> Self
+impl<S, R> core::cmp::Eq for errortools::Then<S, R>
+impl<S, R> core::cmp::PartialEq for errortools::Then<S, R>
+pub fn errortools::Then<S, R>::eq(&self, &Self) -> bool
+impl<S, R> core::default::Default for errortools::Then<S, R>
+pub fn errortools::Then<S, R>::default() -> Self
+impl<S, R> core::hash::Hash for errortools::Then<S, R>
+pub fn errortools::Then<S, R>::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl<S, R> core::marker::Copy for errortools::Then<S, R>
+impl<S: core::fmt::Debug + core::default::Default, R: core::fmt::Debug + core::default::Default> core::fmt::Debug for errortools::Then<S, R>
+pub fn errortools::Then<S, R>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<T, S, R> errortools::Format<T> for errortools::Then<S, R> where T: ?core::marker::Sized, S: errortools::Format<T>, R: errortools::Format<T>
+pub fn errortools::Then<S, R>::fmt(&T, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<S, R> core::marker::Forget for errortools::Then<S, R>
+impl<S, R> core::marker::Freeze for errortools::Then<S, R>
+impl<S, R> core::marker::Move for errortools::Then<S, R>
+impl<S, R> core::marker::Send for errortools::Then<S, R>
+impl<S, R> core::marker::Sync for errortools::Then<S, R>
+impl<S, R> core::marker::Unpin for errortools::Then<S, R>
+impl<S, R> core::marker::UnsafeUnpin for errortools::Then<S, R>
+impl<S, R> core::panic::unwind_safe::RefUnwindSafe for errortools::Then<S, R>
+impl<S, R> core::panic::unwind_safe::UnwindSafe for errortools::Then<S, R>
+pub struct errortools::Tree<G: errortools::Glyphs>(_)
+impl<E: core::error::Error, L: core::fmt::Display, G: errortools::Glyphs> errortools::Format<errortools::ManyErrors<E, L>> for errortools::Tree<G>
+pub fn errortools::Tree<G>::fmt(&errortools::ManyErrors<E, L>, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<G: errortools::Glyphs + core::fmt::Debug + core::default::Default> core::fmt::Debug for errortools::Tree<G>
+pub fn errortools::Tree<G>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<G: errortools::Glyphs> core::clone::Clone for errortools::Tree<G>
+pub fn errortools::Tree<G>::clone(&self) -> Self
+impl<G: errortools::Glyphs> core::cmp::Eq for errortools::Tree<G>
+impl<G: errortools::Glyphs> core::cmp::PartialEq for errortools::Tree<G>
+pub fn errortools::Tree<G>::eq(&self, &Self) -> bool
+impl<G: errortools::Glyphs> core::default::Default for errortools::Tree<G>
+pub fn errortools::Tree<G>::default() -> Self
+impl<G: errortools::Glyphs> core::hash::Hash for errortools::Tree<G>
+pub fn errortools::Tree<G>::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl<G: errortools::Glyphs> core::marker::Copy for errortools::Tree<G>
+impl<G> core::marker::Forget for errortools::Tree<G>
+impl<G> core::marker::Freeze for errortools::Tree<G>
+impl<G> core::marker::Move for errortools::Tree<G>
+impl<G> core::marker::Send for errortools::Tree<G>
+impl<G> core::marker::Sync for errortools::Tree<G>
+impl<G> core::marker::Unpin for errortools::Tree<G>
+impl<G> core::marker::UnsafeUnpin for errortools::Tree<G>
+impl<G> core::panic::unwind_safe::RefUnwindSafe for errortools::Tree<G>
+impl<G> core::panic::unwind_safe::UnwindSafe for errortools::Tree<G>
+pub struct errortools::Unicode
+impl core::clone::Clone for errortools::Unicode
+pub fn errortools::Unicode::clone(&self) -> Self
+impl core::cmp::Eq for errortools::Unicode
+impl core::cmp::Ord for errortools::Unicode
+pub fn errortools::Unicode::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for errortools::Unicode
+pub fn errortools::Unicode::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for errortools::Unicode
+pub fn errortools::Unicode::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::default::Default for errortools::Unicode
+pub fn errortools::Unicode::default() -> Self
+impl core::fmt::Debug for errortools::Unicode
+pub fn errortools::Unicode::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for errortools::Unicode
+pub fn errortools::Unicode::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for errortools::Unicode
+impl core::marker::StructuralPartialEq for errortools::Unicode
+impl errortools::Glyphs for errortools::Unicode
+pub fn errortools::Unicode::get() -> &'static errortools::GlyphSet
+impl core::marker::Forget for errortools::Unicode
+impl core::marker::Freeze for errortools::Unicode
+impl core::marker::Move for errortools::Unicode
+impl core::marker::Send for errortools::Unicode
+impl core::marker::Sync for errortools::Unicode
+impl core::marker::Unpin for errortools::Unicode
+impl core::marker::UnsafeUnpin for errortools::Unicode
+impl core::panic::unwind_safe::RefUnwindSafe for errortools::Unicode
+impl core::panic::unwind_safe::UnwindSafe for errortools::Unicode
+pub struct errortools::WithContext<C, E>
+pub errortools::WithContext::context: C
+pub errortools::WithContext::error: E
+impl<C, E> errortools::WithContext<C, E>
+pub const fn errortools::WithContext<C, E>::new(C, E) -> Self
+impl<C, E: errortools::Suggest> errortools::Suggest for errortools::WithContext<C, E>
+pub fn errortools::WithContext<C, E>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<C, E> core::error::Error for errortools::WithContext<C, E> where E: core::error::Error + 'static, Self: core::fmt::Debug + core::fmt::Display
+pub fn errortools::WithContext<C, E>::source(&self) -> core::option::Option<&(dyn core::error::Error + 'static)>
+impl<C, E> core::fmt::Display for errortools::WithContext<C, E> where C: core::fmt::Display
+pub fn errortools::WithContext<C, E>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<C: core::clone::Clone, E: core::clone::Clone> core::clone::Clone for errortools::WithContext<C, E>
+pub fn errortools::WithContext<C, E>::clone(&self) -> Self
+impl<C: core::cmp::Eq, E: core::cmp::Eq> core::cmp::Eq for errortools::WithContext<C, E>
+impl<C: core::cmp::PartialEq, E: core::cmp::PartialEq> core::cmp::PartialEq for errortools::WithContext<C, E>
+pub fn errortools::WithContext<C, E>::eq(&self, &Self) -> bool
+impl<C: core::cmp::PartialEq, E: core::cmp::PartialEq> core::marker::StructuralPartialEq for errortools::WithContext<C, E>
+impl<C: core::fmt::Debug, E: core::fmt::Debug> core::fmt::Debug for errortools::WithContext<C, E>
+pub fn errortools::WithContext<C, E>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<C: core::hash::Hash, E: core::hash::Hash> core::hash::Hash for errortools::WithContext<C, E>
+pub fn errortools::WithContext<C, E>::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl<C, E> core::marker::Forget for errortools::WithContext<C, E>
+impl<C, E> core::marker::Freeze for errortools::WithContext<C, E> where C: core::marker::Freeze, E: core::marker::Freeze
+impl<C, E> core::marker::Move for errortools::WithContext<C, E>
+impl<C, E> core::marker::Send for errortools::WithContext<C, E> where E: core::marker::Send, C: core::marker::Send
+impl<C, E> core::marker::Sync for errortools::WithContext<C, E> where E: core::marker::Sync, C: core::marker::Sync
+impl<C, E> core::marker::Unpin for errortools::WithContext<C, E> where E: core::marker::Unpin, C: core::marker::Unpin
+impl<C, E> core::marker::UnsafeUnpin for errortools::WithContext<C, E> where C: core::marker::UnsafeUnpin, E: core::marker::UnsafeUnpin
+impl<C, E> core::panic::unwind_safe::RefUnwindSafe for errortools::WithContext<C, E> where C: core::panic::unwind_safe::RefUnwindSafe, E: core::panic::unwind_safe::RefUnwindSafe
+impl<C, E> core::panic::unwind_safe::UnwindSafe for errortools::WithContext<C, E> where C: core::panic::unwind_safe::UnwindSafe, E: core::panic::unwind_safe::UnwindSafe
+pub trait errortools::ErrorExt: core::error::Error
+pub fn errortools::ErrorExt::chain(&self) -> impl core::fmt::Display + core::fmt::Debug + use<'_, Self>
+pub fn errortools::ErrorExt::find_source<T: core::error::Error + 'static>(&self) -> core::option::Option<&T> where Self: core::marker::Sized + 'static
+pub fn errortools::ErrorExt::formatted<F: errortools::Format<Self>>(&self) -> impl core::fmt::Display + core::fmt::Debug + use<'_, Self, F>
+pub fn errortools::ErrorExt::one_line(&self) -> impl core::fmt::Display + core::fmt::Debug + use<'_, Self>
+pub fn errortools::ErrorExt::pretty(&self) -> impl core::fmt::Display + core::fmt::Debug + use<'_, Self>
+pub fn errortools::ErrorExt::serialize_chain(&self) -> impl serde_core::ser::Serialize + use<'_, Self>
+impl<E: core::error::Error + ?core::marker::Sized> errortools::ErrorExt for E
+pub fn E::chain(&self) -> impl core::fmt::Display + core::fmt::Debug + use<'_, Self>
+pub fn E::find_source<T: core::error::Error + 'static>(&self) -> core::option::Option<&T> where Self: core::marker::Sized + 'static
+pub fn E::formatted<F: errortools::Format<Self>>(&self) -> impl core::fmt::Display + core::fmt::Debug + use<'_, Self, F>
+pub fn E::one_line(&self) -> impl core::fmt::Display + core::fmt::Debug + use<'_, Self>
+pub fn E::pretty(&self) -> impl core::fmt::Display + core::fmt::Debug + use<'_, Self>
+pub fn E::serialize_chain(&self) -> impl serde_core::ser::Serialize + use<'_, Self>
+pub trait errortools::Format<T: ?core::marker::Sized>
+pub fn errortools::Format::fmt(&T, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<E: core::error::Error + ?core::marker::Sized, G: errortools::Glyphs> errortools::Format<E> for errortools::Chain<G>
+pub fn errortools::Chain<G>::fmt(&E, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<E: core::error::Error + ?core::marker::Sized, S: errortools::Sep> errortools::Format<E> for errortools::OneLine<S>
+pub fn errortools::OneLine<S>::fmt(&E, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<E: core::error::Error + ?core::marker::Sized> errortools::Format<E> for errortools::Json
+pub fn errortools::Json::fmt(&E, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<E: core::error::Error + ?core::marker::Sized> errortools::Format<E> for errortools::Pretty
+pub fn errortools::Pretty::fmt(&E, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<E: core::error::Error, L: core::fmt::Display, G: errortools::Glyphs> errortools::Format<errortools::ManyErrors<E, L>> for errortools::Tree<G>
+pub fn errortools::Tree<G>::fmt(&errortools::ManyErrors<E, L>, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<E: core::error::Error, L: core::fmt::Display> errortools::Format<errortools::ManyErrors<E, L>> for errortools::Bullets
+pub fn errortools::Bullets::fmt(&errortools::ManyErrors<E, L>, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<E: core::error::Error, L: core::fmt::Display> errortools::Format<errortools::ManyErrors<E, L>> for errortools::Joined
+pub fn errortools::Joined::fmt(&errortools::ManyErrors<E, L>, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<E: core::error::Error, L: core::fmt::Display> errortools::Format<errortools::ManyErrors<E, L>> for errortools::List
+pub fn errortools::List::fmt(&errortools::ManyErrors<E, L>, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<E: errortools::Suggest + ?core::marker::Sized> errortools::Format<E> for errortools::Suggestion
+pub fn errortools::Suggestion::fmt(&E, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<S: errortools::Sep, T: ?core::marker::Sized> errortools::Format<T> for S
+pub fn S::fmt(&T, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<T, S, R> errortools::Format<T> for errortools::Then<S, R> where T: ?core::marker::Sized, S: errortools::Format<T>, R: errortools::Format<T>
+pub fn errortools::Then<S, R>::fmt(&T, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<T: ?core::marker::Sized, A: errortools::Format<T>, B: errortools::Format<T>, C: errortools::Format<T>, D: errortools::Format<T>, E: errortools::Format<T>, F: errortools::Format<T>> errortools::Format<T> for (A, B, C, D, E, F)
+pub fn (A, B, C, D, E, F)::fmt(&T, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<T: ?core::marker::Sized, A: errortools::Format<T>, B: errortools::Format<T>, C: errortools::Format<T>, D: errortools::Format<T>, E: errortools::Format<T>> errortools::Format<T> for (A, B, C, D, E)
+pub fn (A, B, C, D, E)::fmt(&T, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<T: ?core::marker::Sized, A: errortools::Format<T>, B: errortools::Format<T>, C: errortools::Format<T>, D: errortools::Format<T>> errortools::Format<T> for (A, B, C, D)
+pub fn (A, B, C, D)::fmt(&T, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<T: ?core::marker::Sized, A: errortools::Format<T>, B: errortools::Format<T>, C: errortools::Format<T>> errortools::Format<T> for (A, B, C)
+pub fn (A, B, C)::fmt(&T, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<T: ?core::marker::Sized, A: errortools::Format<T>, B: errortools::Format<T>> errortools::Format<T> for (A, B)
+pub fn (A, B)::fmt(&T, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<T: ?core::marker::Sized> errortools::Format<T> for errortools::Empty
+pub fn errortools::Empty::fmt(&T, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<T: core::fmt::Display + ?core::marker::Sized> errortools::Format<T> for errortools::AsDisplay
+pub fn errortools::AsDisplay::fmt(&T, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub trait errortools::Glyphs
+pub fn errortools::Glyphs::get() -> &'static errortools::GlyphSet
+impl errortools::Glyphs for errortools::Ascii
+pub fn errortools::Ascii::get() -> &'static errortools::GlyphSet
+impl errortools::Glyphs for errortools::Auto
+pub fn errortools::Auto::get() -> &'static errortools::GlyphSet
+impl errortools::Glyphs for errortools::Unicode
+pub fn errortools::Unicode::get() -> &'static errortools::GlyphSet
+pub trait errortools::ResultExt<T, E: core::error::Error>: errortools::context::result_ext::sealed::Sealed
+pub fn errortools::ResultExt::context<C: core::fmt::Display>(self, C) -> core::result::Result<T, errortools::WithContext<C, E>>
+pub fn errortools::ResultExt::erase(self) -> core::result::Result<T, alloc::rcs::arc::Arc<(dyn core::error::Error + core::marker::Send + core::marker::Sync)>> where E: core::marker::Send + core::marker::Sync + 'static
+pub fn errortools::ResultExt::expect_chain(self, &str) -> T
+pub fn errortools::ResultExt::located(self) -> core::result::Result<T, errortools::Located<E>>
+pub fn errortools::ResultExt::unwrap_chain(self) -> T
+pub fn errortools::ResultExt::with_context<C: core::fmt::Display>(self, impl core::ops::function::FnOnce() -> C) -> core::result::Result<T, errortools::WithContext<C, E>>
+pub fn errortools::ResultExt::with_path<P: core::convert::AsRef<std::path::Path>>(self, P) -> core::result::Result<T, errortools::WithPath<P, E>>
+impl<T, E: core::error::Error> errortools::ResultExt<T, E> for core::result::Result<T, E>
+pub fn core::result::Result<T, E>::context<C: core::fmt::Display>(self, C) -> core::result::Result<T, errortools::WithContext<C, E>>
+pub fn core::result::Result<T, E>::erase(self) -> core::result::Result<T, alloc::rcs::arc::Arc<(dyn core::error::Error + core::marker::Send + core::marker::Sync)>> where E: core::marker::Send + core::marker::Sync + 'static
+pub fn core::result::Result<T, E>::expect_chain(self, &str) -> T
+pub fn core::result::Result<T, E>::located(self) -> core::result::Result<T, errortools::Located<E>>
+pub fn core::result::Result<T, E>::unwrap_chain(self) -> T
+pub fn core::result::Result<T, E>::with_context<C: core::fmt::Display>(self, impl core::ops::function::FnOnce() -> C) -> core::result::Result<T, errortools::WithContext<C, E>>
+pub fn core::result::Result<T, E>::with_path<P: core::convert::AsRef<std::path::Path>>(self, P) -> core::result::Result<T, errortools::WithPath<P, E>>
+pub trait errortools::ResultIteratorExt<T, E: core::error::Error>: core::iter::traits::iterator::Iterator<Item = core::result::Result<T, E>> + core::marker::Sized + errortools::many::collect::sealed::Sealed
+pub fn errortools::ResultIteratorExt::collect_all<B: core::iter::traits::collect::FromIterator<T>>(self) -> core::result::Result<B, errortools::ManyErrors<E>>
+pub fn errortools::ResultIteratorExt::partition_results<B: core::default::Default + core::iter::traits::collect::Extend<T>>(self) -> (B, errortools::ManyErrors<E>)
+impl<T, E: core::error::Error, I: core::iter::traits::iterator::Iterator<Item = core::result::Result<T, E>>> errortools::ResultIteratorExt<T, E> for I
+pub fn I::collect_all<B: core::iter::traits::collect::FromIterator<T>>(self) -> core::result::Result<B, errortools::ManyErrors<E>>
+pub fn I::partition_results<B: core::default::Default + core::iter::traits::collect::Extend<T>>(self) -> (B, errortools::ManyErrors<E>)
+pub trait errortools::Sep
+pub const errortools::Sep::SEP: &'static str
+impl errortools::Sep for errortools::ColonSpace
+pub const errortools::ColonSpace::SEP: &'static str
+impl errortools::Sep for errortools::NewLine
+pub const errortools::NewLine::SEP: &'static str
+impl errortools::Sep for errortools::SemicolonSpace
+pub const errortools::SemicolonSpace::SEP: &'static str
+impl errortools::Sep for errortools::Space
+pub const errortools::Space::SEP: &'static str
+pub trait errortools::Suggest
+pub fn errortools::Suggest::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<C, E: errortools::Suggest> errortools::Suggest for errortools::WithContext<C, E>
+pub fn errortools::WithContext<C, E>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<T: errortools::Suggest + ?core::marker::Sized> errortools::Suggest for &T
+pub fn &T::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub fn errortools::sources<'a>(&'a (dyn core::error::Error + 'static)) -> impl core::iter::traits::marker::FusedIterator<Item = &'a (dyn core::error::Error + 'static)> + core::clone::Clone + use<'a>
+pub fn errortools::walk<'a>(&'a (dyn core::error::Error + 'a)) -> impl core::iter::traits::marker::FusedIterator<Item = &'a (dyn core::error::Error + 'a)> + core::clone::Clone + use<'a>
+pub type errortools::Located<E> = errortools::WithContext<&'static core::panic::location::Location<'static>, E>
+pub type errortools::MainResult<T, E, F> = core::result::Result<T, errortools::MainError<E, F>>
+pub type errortools::WithPath<P, E> = errortools::WithContext<errortools::DisplayPath<P>, E>
+pub type errortools::WithSuggestion<F, S> = (F, errortools::Then<S, errortools::Suggestion>)

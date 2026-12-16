@@ -1,0 +1,13 @@
+[package]
+name = "errortools-e2e"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+errortools = { path = "../.." }
+sysexits = "0.13"
+thiserror = "2"
+
+[dev-dependencies]
+snapbox = { version = "0.6", features = ["cmd"] }

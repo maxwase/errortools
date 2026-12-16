@@ -1,0 +1,8 @@
+---
+source: tests/golden.rs
+expression: rendered
+---
+2 errors:
+1. first
+   second
+2. other

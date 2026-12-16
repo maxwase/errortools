@@ -1,0 +1,49 @@
+error[E0277]: the strategy `OneLine<String>` cannot format `Boom`
+  --> tests/ui/fail/one_line_not_a_sep.rs:10:18
+   |
+10 |     let _ = Boom.formatted::<OneLine<String>>();
+   |                  ^^^^^^^^^ `OneLine<String>` does not implement `Format<Boom>`
+   |
+   = help: the trait `Format<Boom>` is not implemented for `OneLine<String>`
+   = note: implement `Format<Boom>` for `OneLine<String>`, or pick a strategy that supports this type
+help: the trait `Format<E>` is conditionally implemented for `OneLine<S>`
+  --> src/strategy/one_line.rs
+   |
+   | impl<E: Error + ?Sized, S: Sep> Format<E> for OneLine<S> {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^---^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |                            |
+   |                            unsatisfied requirement introduced here: `String: Sep`
+note: required by a bound in `ErrorExt::formatted::{anon_assoc#0}`
+  --> src/ext.rs
+   |
+   | pub trait ErrorExt: Error {
+...
+   |     fn formatted<F: Format<Self>>(&self) -> impl Display + Debug + use<'_, Self, F> {
+   |                     ^^^^^^^^^^^^ required by this bound in `ErrorExt::formatted::{anon_assoc#0}`
+
+error[E0277]: `String` is not a separator
+  --> tests/ui/fail/one_line_not_a_sep.rs:10:30
+   |
+10 |     let _ = Boom.formatted::<OneLine<String>>();
+   |                              ^^^^^^^^^^^^^^^ the trait `Sep` is not implemented for `String`
+   |
+   = note: implement `Sep` with `const SEP: &'static str`
+help: the following other types implement trait `Sep`
+  --> src/compose/sep.rs
+   |
+   | impl Sep for ColonSpace {
+   | ^^^^^^^^^^^^^^^^^^^^^^^ `ColonSpace`
+...
+   | impl Sep for SemicolonSpace {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^ `SemicolonSpace`
+...
+   | impl Sep for NewLine {
+   | ^^^^^^^^^^^^^^^^^^^^ `NewLine`
+...
+   | impl Sep for Space {
+   | ^^^^^^^^^^^^^^^^^^ `errortools::Space`
+note: required by a bound in `OneLine`
+  --> src/strategy/one_line.rs
+   |
+   | pub struct OneLine<S: Sep = ColonSpace>(PhantomData<fn() -> S>);
+   |                       ^^^ required by this bound in `OneLine`

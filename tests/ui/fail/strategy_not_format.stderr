@@ -1,0 +1,19 @@
+error[E0277]: the strategy `String` cannot format `&str`
+ --> tests/ui/fail/strategy_not_format.rs:6:27
+  |
+6 |     let _ = format!("{}", Formatted::<_, String>::new("x"));
+  |                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `String` does not implement `Format<&str>`
+  |
+  = help: the trait `Format<&str>` is not implemented for `String`
+  = note: implement `Format<&str>` for `String`, or pick a strategy that supports this type
+  = help: the following other types implement trait `Format<T>`:
+            `(A, B)` implements `Format<T>`
+            `(A, B, C)` implements `Format<T>`
+            `(A, B, C, D)` implements `Format<T>`
+            `(A, B, C, D, E)` implements `Format<T>`
+            `(A, B, C, D, E, F)` implements `Format<T>`
+            `AsDisplay` implements `Format<T>`
+            `Bullets` implements `Format<ManyErrors<E, L>>`
+            `Joined` implements `Format<ManyErrors<E, L>>`
+          and $N others
+  = note: required for `Formatted<&str, String>` to implement `std::fmt::Display`

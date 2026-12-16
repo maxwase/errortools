@@ -1,0 +1,23 @@
+error[E0277]: the strategy `MyStrat` cannot format `MyErr`
+  --> tests/ui/fail/missing_format_impl.rs:10:27
+   |
+10 |     let _ = format!("{}", Formatted::<MyErr, MyStrat>::new(MyErr));
+   |                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `MyStrat` does not implement `Format<MyErr>`
+   |
+help: the trait `Format<MyErr>` is not implemented for `MyStrat`
+  --> tests/ui/fail/missing_format_impl.rs:7:1
+   |
+ 7 | struct MyStrat;
+   | ^^^^^^^^^^^^^^
+   = note: implement `Format<MyErr>` for `MyStrat`, or pick a strategy that supports this type
+   = help: the following other types implement trait `Format<T>`:
+             `(A, B)` implements `Format<T>`
+             `(A, B, C)` implements `Format<T>`
+             `(A, B, C, D)` implements `Format<T>`
+             `(A, B, C, D, E)` implements `Format<T>`
+             `(A, B, C, D, E, F)` implements `Format<T>`
+             `AsDisplay` implements `Format<T>`
+             `Bullets` implements `Format<ManyErrors<E, L>>`
+             `Joined` implements `Format<ManyErrors<E, L>>`
+           and $N others
+   = note: required for `Formatted<MyErr, MyStrat>` to implement `std::fmt::Display`

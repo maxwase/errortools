@@ -1,224 +1,128 @@
-# Formatting & rendering strategies
+# Formatting strategies
 
-How `errortools` turns an error and its source chain into text. Read this when
-choosing how `main` reports an error, how you log a chain mid-flow, or when you
-need a project-specific format.
+Read this when the built-in `OneLine` / `Chain` output is not what the task needs, or when a format type fails to compile.
 
-The mental model: a **`Format<E>` strategy** is a unit type that knows how to
-write some value `E` to a `fmt::Formatter`. You rarely instantiate one; you
-name it as a type parameter (`MainResult<E, Chain>`) or hand it to a wrapper
-(`e.formatted::<Chain>()`). `Formatted<E, F>` is the wrapper whose `Display`
-runs strategy `F` over `E`.
+A strategy is a type that implements `Format<T>`; it is named as a type parameter at the print site and never instantiated. Values carry no strategy. `Format<T>` puts no bound on `T`: each strategy declares what it needs (`OneLine`, `Chain` and `Pretty` need `T: Error`, `Suggestion` needs `T: Suggest`, `Tree` needs a `ManyErrors`). Formatter flags (width, fill, precision) are ignored by every strategy.
 
-## Returning from `main`: `MainResult`
-
-`MainResult<E, F = OneLine, T = ()>` is a drop-in `Result` for `fn main`. When
-`main` returns `Err`, the runtime prints it via `Debug`, and `MainResult` arranges
-for that `Debug` print to emit `F`'s `Display`-style output instead of the raw
-derived `Debug`. `?` converts your error in automatically.
+The examples use this error:
 
 ```rust
-use errortools::MainResult;
-use std::{fs, io};
-
 #[derive(Debug, thiserror::Error)]
-enum AppError {
+enum Error {
     #[error("Failed to load config")]
-    Config(#[source] ConfigError),
+    Config(#[source] ConfigError),   // ConfigError::Read(#[source] io::Error)
+    #[error("Network down")]
+    Network,
 }
-
-#[derive(Debug, thiserror::Error)]
-enum ConfigError {
-    #[error("Failed to read file")]
-    Read(#[source] io::Error),
-}
-
-fn main() -> MainResult<AppError> {
-    fs::read_to_string("does-not-exist.toml")
-        .map_err(ConfigError::Read)
-        .map_err(AppError::Config)?;
-    Ok(())
-}
+// impl Suggest for Error: Config => "Copy config.example.toml to config.toml"
 ```
 
-```text
-Error: Failed to load config: Failed to read file: No such file or directory (os error 2)
-```
+## Built-in strategies
 
-Swap the strategy with the second type parameter; no call sites change:
+| Strategy | Output |
+|---|---|
+| `OneLine<S = ColonSpace>` | `Failed to load config: Failed to read file: disk full`; line breaks inside messages are escaped as `\n` |
+| `Chain<G = Unicode>` | one source per line under `└─ `; `Chain<Ascii>` uses `` `- ``, `Chain<Auto>` picks by terminal |
+| `Pretty` | byte-identical to std `Report::pretty(true)` (`Caused by:` block) |
+| `Json` (feature `json`) | one JSON line: `{"error":"top","error.sources":["mid","root"]}` |
+| `Suggestion` | the top-level error's hint only (see `suggestions.md`) |
+| `AsDisplay` | the value's own `Display` |
+| `Tree`, `List`, `Bullets`, `Joined` | `ManyErrors` shapes (see `many-errors.md`) |
+| `Sep` types, `Empty`, `Then<S, R>` | separators, below |
 
 ```rust
-fn main() -> errortools::MainResult<AppError, errortools::Chain> { /* ... */ }
+use errortools::{Ascii, Chain, ErrorExt};
+
+println!("{}", e.formatted::<Chain<Ascii>>());
 ```
 
 ```text
-Error: Failed to load config
+Failed to load config
+`- Failed to read file
+   `- disk full
+```
+
+`Chain` and `Tree` take their glyphs from a `Glyphs` impl, which returns a `&'static GlyphSet` with `branch`, `last`, `pipe` and `gap` strings. `Unicode`, `Ascii` and `Auto` implement it. Implement it on a unit type for other glyphs.
+
+## Composing with tuples
+
+A tuple of two to six strategies is a strategy: each element writes in order against the same value, and the tuple implements `Format<T>` exactly when every element does. Separators are strategies that ignore the value:
+
+| Separator | Writes |
+|---|---|
+| `NewLine`, `Space`, `ColonSpace`, `SemicolonSpace` | `"\n"`, `" "`, `": "`, `"; "` |
+| your own `impl Sep for X { const SEP: &'static str = " -> "; }` | any fixed string |
+| `Empty` | nothing |
+| `Then<S, R>` | `S` then `R`, but nothing at all when `R` writes nothing |
+
+A `Sep` type also sets how `OneLine<S>` joins levels: `OneLine<SemicolonSpace>` prints `a; b; c`.
+
+```rust
+use errortools::{Chain, ErrorExt, NewLine, OneLine, Sep, Space, Suggestion, Then};
+
+struct Bang;
+impl Sep for Bang {
+    const SEP: &'static str = "!";
+}
+
+type Report = (Chain, Then<NewLine, Suggestion>);
+type Tagged = (Bang, Space, OneLine);
+
+println!("{}", e.formatted::<Report>());
+println!("{}", e.formatted::<Tagged>());
+```
+
+```text
+Failed to load config
 └─ Failed to read file
-   └─ No such file or directory (os error 2)
+   └─ disk full
+Copy config.example.toml to config.toml
+! Failed to load config: Failed to read file: disk full
 ```
 
-The third parameter `T` is the success type (default `()`). Return an
-`ExitCode` (or any `Termination`) when you need a custom exit status:
+Put an optional trailing part behind `Then`. Tuple elements write unconditionally, so `(OneLine, NewLine, Suggestion)` renders `Error::Network` (no hint) as `"Network down\n"`, while `(OneLine, Then<NewLine, Suggestion>)` renders `"Network down"`. That second tuple is the alias `WithSuggestion<F = OneLine, S = NewLine>`.
 
-```rust
-use std::process::ExitCode;
-fn main() -> errortools::MainResult<AppError, errortools::OneLine, ExitCode> {
-    // ... on success:
-    Ok(ExitCode::SUCCESS)
-}
-```
+## Custom `Format` impl
 
-## Logging mid-flow: `FormatError`
-
-When you cannot return (inside a `tokio::spawn`, an event loop, a retry), the
-`FormatError` extension trait renders any `&dyn Error` on the spot. Never walk
-`source()` by hand.
-
-```rust
-use errortools::FormatError;
-
-if let Err(e) = do_thing() {
-    tracing::error!("do_thing failed: {}", e.one_line());
-    // do_thing failed: outer: middle: inner
-}
-```
-
-`FormatError` methods:
-
-| Method | Strategy | Output |
-|---|---|---|
-| `.one_line()` | `OneLine` | error + sources joined by `": "` |
-| `.chain()` | `Chain` | indented source-chain ladder (`└─`) |
-| `.suggestion()` | `Suggestion` | top-level "did you mean..." hint (needs `Suggest`); see `suggestions.md` |
-| `.formatted::<F>()` | any `F` | render with an arbitrary strategy |
-
-Pick a strategy inline:
-
-```rust
-use errortools::{Chain, FormatError};
-
-if let Err(e) = do_thing() {
-    eprintln!("{}", e.formatted::<Chain>());
-    // outer
-    // └─ middle
-    //    └─ inner
-}
-```
-
-## `OneLine` vs `Chain`
-
-| Strategy | Shape | Glyphs |
-|---|---|---|
-| `OneLine` | `outer: middle: inner` | -- |
-| `Chain<C = Unicode>` | indented ladder, one source per line | `└─ ` + `   ` (Unicode) |
-
-`Chain` is parameterised by a `Connectors` glyph set. Use `Ascii` where Unicode
-box art won't render:
-
-```rust
-use errortools::{Ascii, Chain, Formatted};
-println!("{}", Formatted::<_, Chain<Ascii>>::new(err));
-// outer
-// `- middle
-//    `- inner
-```
-
-`Connectors` exposes `LAST`/`GAP`; the branching `TreeConnectors` supertrait
-adds `BRANCH`/`VERT` for the aggregate `Tree`. Both `Unicode` and `Ascii`
-implement both, so `Chain<Ascii>` and `Tree<Ascii>` look consistent.
-
-## Custom `Format` strategy
-
-Implement `Format<E>` on a unit type. The trait imposes **no bound** on `E`
-(`Format<E: ?Sized>`); a strategy that walks the source chain declares
-`E: Error` itself. Walk the chain with `chain(&error)`; never call `source()`
-by hand.
+Write an impl when a tuple cannot express the layout. Walk the chain with `sources(&error)`, which yields the error and then each `source()`.
 
 ```rust
 use core::{error::Error, fmt};
-use errortools::{Format, FormatError, chain};
-use itertools::Itertools; // consumer needs the `itertools` crate for `.format`
+use errortools::{ErrorExt, Format, sources};
 
 struct Arrow;
 
-impl<E: Error + ?Sized> Format<E> for Arrow {
+impl<E: Error + 'static> Format<E> for Arrow {
     fn fmt(error: &E, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        // `&error` is `&&E`; it coerces to `&dyn Error`.
-        write!(f, "{}", chain(&error).format(" -> "))
+        for (i, e) in sources(error).enumerate() {
+            if i > 0 {
+                f.write_str(" -> ")?;
+            }
+            write!(f, "{e}")?;
+        }
+        Ok(())
     }
 }
 
-// fn main() -> MainResult<MyError, Arrow> { ... }
-println!("{}", my_error.formatted::<Arrow>()); // outer -> middle -> inner
+// fn main() -> MainResult<(), Error, Arrow>
+println!("{}", e.formatted::<Arrow>());
 ```
 
-Without the `itertools` dependency, fold the chain by hand:
-
-```rust
-fn fmt(error: &E, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-    for (i, e) in chain(&error).enumerate() {
-        if i > 0 { f.write_str(" -> ")?; }
-        write!(f, "{e}")?;
-    }
-    Ok(())
-}
+```text
+Failed to load config -> Failed to read file -> disk full
 ```
 
-Define a custom strategy once per project and reuse it everywhere via the type
-parameter, so there is one place to change the house style.
+`sources` takes `&(dyn Error + 'static)`, so the impl needs `E: 'static`. Do not write a `Format<&T>` forwarder; the borrowing helpers need only `Format<T>`.
 
-## Composing strategies: `Add` + separators
+## Wrappers
 
-`Add<L, R>` runs two strategies against the same value, left then right. There
-is no implicit separator; drop a separator strategy in the middle, or use the
-`WithSep<L, Sep, R>` alias so the separator reads in order:
+| Type | Holds | Comes from |
+|---|---|---|
+| `impl Display + Debug` (borrowed) | `&E` | `e.one_line()`, `e.chain()`, `e.pretty()`, `e.formatted::<F>()` (`ErrorExt`) |
+| `Formatted<T, F = OneLine>` | `T` | `Formatted::<_, F>::new(value)`; `.inner()`, `.into_inner()` |
+| `MainError<E, F = OneLine>` | `E` | `?` inside `fn main() -> MainResult<T, E, F>`; `.inner()`, `.into_inner()` |
+| `exit::ExitError<E, F = OneLine>` | `E` and its exit code | `?` inside `fn main() -> ExitResult<T, E, F>` |
 
-```rust
-use errortools::{Formatted, OneLine, Suggestion, separator::{NewLine, WithSep}};
+Use the borrowing helpers by default. Use `Formatted` when the rendered value has to own the value, for example to return `impl Display` from a function or to store it, or to format a non-error such as a `Suggest` type. It implements `Display` only when `F: Format<T>`, so a wrong pair is a compile error at the `{}` site, not at construction.
 
-// Same as Add<Add<OneLine, NewLine>, Suggestion>.
-// Renders "<one-line chain>\n<top-level suggestion>".
-type Brief = WithSep<OneLine, NewLine, Suggestion>;
-eprintln!("{}", Formatted::<_, Brief>::new(err));
-```
-
-Zero-think aliases for the common separators live in `errortools::separator`:
-`WithSpace<L, R>`, `WithNewLine<L, R>`, `WithColonSpace<L, R>`. Separator tags
-themselves: `NewLine`, `Space`, `Empty`, `ColonChar`, `ColonSpace`.
-
-```rust
-use errortools::{Formatted, OneLine, Suggestion, separator::WithNewLine};
-type Brief = WithNewLine<OneLine, Suggestion>;
-eprintln!("{}", Formatted::<_, Brief>::new(err));
-```
-
-Bounds compose automatically: `Add<OneLine, Suggestion>` only implements
-`Format<E>` when `E: Error + Suggest`, because `Suggestion`'s own impl carries
-the `Suggest` bound. `Add` writes both sides unconditionally; if `R` produces
-nothing (a `Suggestion` variant with no hint), the separator is still written.
-
-This same combinator powers defaults elsewhere: `WithContext`'s `Colon` is
-`WithColonSpace<ContextField, ErrorField>` (see `with-context.md`).
-
-## Choosing a strategy
-
-| Context | Strategy |
-|---|---|
-| CLI tools, default | `OneLine`, single greppable line |
-| Interactive terminals, deep chains | `Chain` (or `Chain<Ascii>`) |
-| Structured logs (JSON, OTel) | `OneLine`, one log line per error |
-| Aggregate of many failures | `Tree` / `List` / `Bullets` / `Joined` (see `many-errors.md`) |
-| Error + fix hint | `WithNewLine<OneLine, Suggestion>` (see `suggestions.md`) |
-| Project house style | a custom `Format` impl, applied uniformly |
-
-## How `MainResult` works
-
-```rust
-pub type MainResult<E, F = OneLine, T = ()> =
-    Result<T, DisplaySwapDebug<Formatted<E, F>>>;
-```
-
-`DisplaySwapDebug<T>` swaps a type's `Debug` and `Display` impls. `main` prints
-the returned error via `Debug`; the swap routes that to the inner `Display`,
-which is `Formatted<E, F>` running strategy `F`. The blanket `From<E>` impl is
-what lets `?` lift your error into the wrapper.
+`MainResult<T, E, F>` is `Result<T, MainError<E, F>>`. `MainError` renders `E` through `F` for `Debug`, which is why the runtime's `Debug` print of a failed `main` shows the formatted chain. Its `From<S> where E: From<S>` impl is what lets `?` convert in one hop. Since it is generic over every source error, `MainError` cannot implement `Error` itself; it is a return type for `main`, not a value to nest in other errors.

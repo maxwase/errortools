@@ -1,0 +1,9 @@
+---
+source: tests/golden.rs
+expression: rendered
+---
+top
+
+Caused by:
+   0: 
+   1: root
