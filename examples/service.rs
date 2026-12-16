@@ -53,13 +53,13 @@ fn validate(host: &HostRecord) -> ManyErrors<FieldError, String> {
         host.address
             .parse::<IpAddr>()
             .map_err(Problem::Address)
-            .with_context("address"),
+            .context("address"),
     );
     errors.check(
         host.port
             .parse::<u16>()
             .map_err(Problem::Port)
-            .with_context("port"),
+            .context("port"),
     );
 
     errors

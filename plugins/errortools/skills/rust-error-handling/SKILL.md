@@ -5,7 +5,7 @@ description: >
   touches errors in any form: Result, unwrap, expect, thiserror, anyhow,
   Box<dyn Error>, error logging, exit codes, or the errortools crate. Routes to
   the right sub-skill: structured-error-handling for designing error types and
-  source chains, using-errortools for MainResult / ExitResult / with_context /
+  source chains, using-errortools for MainResult / ExitResult / context /
   ErrorExt / ManyErrors / Detached and for upgrading errortools 0.4 code to
   0.5, migrating-from-unstructured for moving away from anyhow or scattered
   unwraps. When in doubt, load this skill first.
@@ -18,7 +18,7 @@ Three skills cover the surface. Load the one that matches the task; most tasks t
 | Task | Skill |
 |---|---|
 | Design error enums, choose `#[source]` vs `#[from]`, word messages, convert at call sites, test errors | `structured-error-handling` |
-| Report from `main`, pick exit codes, attach context with `.with_context(..)?`, log a chain, collect batch failures, move an error across a task or channel, custom formats | `using-errortools` |
+| Report from `main`, pick exit codes, attach context with `.context(..)?`, log a chain, collect batch failures, move an error across a task or channel, custom formats | `using-errortools` |
 | Replace `anyhow`, `Box<dyn Error>`, `String` errors, `unwrap`/`expect`, `eprintln!` + `exit(1)` | `migrating-from-unstructured` |
 | Code written against errortools 0.4 no longer compiles | `using-errortools`, then its `references/upgrading-to-0.5.md` |
 

@@ -1,8 +1,8 @@
-error[E0599]: the method `with_context` exists for enum `Result<(), &str>`, but its trait bounds were not satisfied
+error[E0599]: the method `context` exists for enum `Result<(), &str>`, but its trait bounds were not satisfied
  --> tests/ui/fail/str_as_error.rs:6:34
   |
-6 |     let _ = Err::<(), &str>("x").with_context("ctx");
-  |                                  ^^^^^^^^^^^^ method cannot be called on `Result<(), &str>` due to unsatisfied trait bounds
+6 |     let _ = Err::<(), &str>("x").context("ctx");
+  |                                  ^^^^^^^ method cannot be called on `Result<(), &str>` due to unsatisfied trait bounds
   |
  ::: $RUST/core/src/result.rs
   |

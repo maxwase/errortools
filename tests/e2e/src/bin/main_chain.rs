@@ -15,6 +15,6 @@ fn bind() -> io::Result<()> {
 }
 
 fn main() -> MainResult<(), AppError, Chain> {
-    bind().with_context("bind 0.0.0.0:8080")?;
+    bind().context("bind 0.0.0.0:8080")?;
     Ok(())
 }

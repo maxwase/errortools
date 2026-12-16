@@ -1,8 +1,8 @@
-error[E0599]: the method `with_context` exists for enum `Result<(), Box<dyn std::error::Error + Send + Sync>>`, but its trait bounds were not satisfied
+error[E0599]: the method `context` exists for enum `Result<(), Box<dyn std::error::Error + Send + Sync>>`, but its trait bounds were not satisfied
  --> tests/ui/fail/box_dyn_context.rs:9:33
   |
-9 |       let _ = Err::<(), _>(boxed).with_context("ctx");
-  |                                   ^^^^^^^^^^^^ method cannot be called due to unsatisfied trait bounds
+9 |       let _ = Err::<(), _>(boxed).context("ctx");
+  |                                   ^^^^^^^ method cannot be called due to unsatisfied trait bounds
   |
  ::: $RUST/alloc/src/boxed.rs
   |

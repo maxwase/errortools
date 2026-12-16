@@ -14,8 +14,8 @@ The model change: values no longer carry a strategy. Wrappers lost their `F` par
 | `MainResult<E>`, `MainResult<E, F, T>` | `MainResult<(), E>`, `MainResult<T, E, F>` (success type first) |
 | `MainResultWithSuggestion<E>` | `MainResult<(), E, WithSuggestion>` |
 | `WithSuggestion<F, Sep>` | `WithSuggestion<F, S>` (unchanged shape) |
-| `.context(c)` | `.with_context(c)`. 0.5 needs `E: Error` and `C: Display`, so `Result<_, String>` no longer works. With `anyhow::Context` (or the context traits of eyre or snafu) also in scope, `.with_context(c)` fails with E0034; call `ResultExt::with_context(result, c)` instead. Importing the other trait as `_` does not help. |
-| `.with_context(\|\| c)` (closure) | `.with_context_lazy(\|\| c)` |
+| `.context(c)` | `.context(c)`. 0.5 needs `E: Error` and `C: Display`, so `Result<_, String>` no longer works. |
+| `.with_context(\|\| c)` (closure) | `.with_context(\|\| c)` |
 | `.context(path)` into `WithPath` | `.with_path(path)` |
 | `WithContext<C, E, F>` | `WithContext<C, E>` |
 | `WithPath<C, E>` (= `WithContext<C, E, PathColon>`) | `WithPath<P, E>` (= `WithContext<DisplayPath<P>, E>`) |
@@ -27,14 +27,14 @@ The model change: values no longer carry a strategy. Wrappers lost their `F` par
 | `ErrorSet<E>` | `ManyErrors<E>` |
 | `push(c, e)` | `push(WithContext::new(c, e))` |
 | `push_error(e)` | `push(e)` |
-| `push_result(c, r)` | `check(r.with_context(c))` |
+| `push_result(c, r)` | `check(r.context(c))` |
 | `push_some(c, opt)` | `if let Some(e) = opt { errors.push(WithContext::new(c, e)) }` |
-| `ManyErrors::collect_results(pairs)` | `pairs.into_iter().map(\|(c, r)\| r.with_context(c)).collect_all::<Vec<_>>()` (`ResultIteratorExt`) |
+| `ManyErrors::collect_results(pairs)` | `pairs.into_iter().map(\|(c, r)\| r.context(c)).collect_all::<Vec<_>>()` (`ResultIteratorExt`) |
 | `.err()` | `(!errors.is_empty()).then_some(errors)` or `into_result(())` |
 | `a + b` | `b.into_iter().for_each(\|node\| a.push_node(node))` (flat merge); `a.push_group(label, b)` to keep a label |
-| `a += (c, r)` | `a.check(r.with_context(c));` |
+| `a += (c, r)` | `a.check(r.context(c));` |
 | `Add<Option<I>>` (`a + opt`) | `if let Some(e) = opt { a.push(e) }` |
-| `From<(C, Result<T, E>)>` / collecting `(c, result)` pairs into `ManyErrors` | `pairs.into_iter().map(\|(c, r)\| r.with_context(c)).collect_all::<Vec<_>>()` or `.partition_results()` |
+| `From<(C, Result<T, E>)>` / collecting `(c, result)` pairs into `ManyErrors` | `pairs.into_iter().map(\|(c, r)\| r.context(c)).collect_all::<Vec<_>>()` or `.partition_results()` |
 | `Subgroup` | `Node::Group(label, errors)` |
 | `sub.into_group(l)` | `let mut g = ManyErrors::default(); g.push_group(l, sub);` |
 | `Node::is_leaf`, `as_leaf`, `as_group` | removed; `match` on `Node::Leaf(e)` / `Node::Group(label, errors)` |

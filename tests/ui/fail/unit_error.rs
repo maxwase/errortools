@@ -1,7 +1,7 @@
-//! `()` is not an error, so `with_context` is not available on it.
+//! `()` is not an error, so `context` is not available on it.
 
 use errortools::ResultExt;
 
 fn main() {
-    let _ = Err::<(), ()>(()).with_context("ctx");
+    let _ = Err::<(), ()>(()).context("ctx");
 }

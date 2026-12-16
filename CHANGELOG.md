@@ -31,7 +31,7 @@ Read these first: the compiler does not flag them.
 - **Breaking:** `MainResult<E, F, T = ()>` is now `MainResult<T, E, F = OneLine>`. `T` comes first and has no default.
 - **Breaking:** `FormatError` is renamed `ErrorExt`. Its renderers return `impl Display + Debug` instead of `FormattedRef`, and ignore formatter flags. `formatted::<F>()` checks `F: Format<Self>` at the call.
 - **Breaking:** `WithContext<C, E, F>` loses its strategy parameter and is now `WithContext<C, E>`. `WithPath<C, E>` is now `WithPath<P, E>`, an alias of `WithContext<DisplayPath<P>, E>`.
-- **Breaking:** `ResultExt::context` is renamed `with_context`, and the old closure form `with_context` is renamed `with_context_lazy`. `ResultExt` is sealed.
+- **Breaking:** `ResultExt` is sealed.
 - **Breaking:** `ManyErrors<C, E, GC, F, GF>` is now `ManyErrors<E, L = !>`, an opaque struct. A leaf is any error `E`; put context on it with `WithContext`. `L` is the group label type; the default `!` means no groups. `Node<E, L>` is `Leaf(E)` or `Group(L, ManyErrors<E, L>)`.
 - **Breaking:** `Chain<C: Connectors>` and `Tree<C, HEADER>` are now `Chain<G: Glyphs>` and `Tree<G: Glyphs>`. `Unicode` and `Ascii` implement `Glyphs`.
 - **Breaking:** `OneLine` takes a separator parameter: `OneLine<S: Sep = ColonSpace>`.
@@ -100,7 +100,7 @@ Read these first: the compiler does not flag them.
 | `push_error(error)` | `push(error)` |
 | `push(context, error)` | `push(WithContext::new(context, error))` |
 | `push_some(context, option)` | `if let Some(e) = option { errors.push(WithContext::new(context, e)) }` |
-| `push_result(context, result)` | `check(result.with_context(context))` |
+| `push_result(context, result)` | `check(result.context(context))` |
 | `push_group(context, errors)` | `push_group(label, errors)` |
 | `sub.into_group(label)` | removed; `let mut group = ManyErrors::default(); group.push_group(label, sub);` |
 | `push_node(impl Into<Node>)` | `push_node(Node)` |
@@ -108,7 +108,7 @@ Read these first: the compiler does not flag them.
 | `err()` | `(!errors.is_empty()).then_some(errors)`, or `into_result(())` |
 | `map_err(f)` (maps the error inside each leaf) | `map(\|e\| WithContext::new(e.context, f(e.error)))`; `map(f)` maps whole leaves |
 | `map_context(f)` (maps each leaf context) | `map(\|e\| WithContext::new(f(e.context), e.error))`; `map_labels(f)` maps group labels, which 0.4 could not map |
-| `ManyErrors::collect_results(pairs)` | `pairs.into_iter().map(\|(c, r)\| r.with_context(c)).collect_all::<Vec<_>>()` |
+| `ManyErrors::collect_results(pairs)` | `pairs.into_iter().map(\|(c, r)\| r.context(c)).collect_all::<Vec<_>>()` |
 | `with_formats::<F, GF>()` | removed |
 | `tree()`, `chain()` | `formatted::<Tree>()` |
 | `list()` | `formatted::<List>()` |
@@ -118,10 +118,10 @@ Read these first: the compiler does not flag them.
 | `formatted::<F>()` (inherent) | `ErrorExt::formatted::<F>()` |
 | `a + b` (`Add<ManyErrors>`), `a += b` | removed; `b.into_iter().for_each(\|node\| a.push_node(node))` for a flat merge, or `a.push_group(label, b)` to keep a label |
 | `a + (c, e)`, `a += (c, e)` | removed; `a.push(WithContext::new(c, e))` |
-| `a + (c, r)`, `a += (c, r)` | removed; `a.check(r.with_context(c));` |
+| `a + (c, r)`, `a += (c, r)` | removed; `a.check(r.context(c));` |
 | `a + opt`, `a += opt` (`Add<Option<I>>`, `AddAssign<Option<I>>`) | removed; `if let Some(e) = opt { a.push(e) }` |
 | `FromIterator` and `Extend` of `(C, E)`, `(C, Result)`, `WithContext`, `Node`, `ControlFlow` | `FromIterator<E>` and `Extend<E>`; `collect_all` and `partition_results` for `Result`s |
-| `From<(C, Result<T, E>)> for ManyErrors` | removed; `pairs.into_iter().map(\|(c, r)\| r.with_context(c)).collect_all::<Vec<_>>()` or `.partition_results()` |
+| `From<(C, Result<T, E>)> for ManyErrors` | removed; `pairs.into_iter().map(\|(c, r)\| r.context(c)).collect_all::<Vec<_>>()` or `.partition_results()` |
 | `Node<C, E, GC, F, GF>`, `Leaf(WithContext)`, `Group(Subgroup)` | `Node<E, L>`, `Leaf(E)`, `Group(L, ManyErrors<E, L>)` |
 | `Node::{is_leaf, as_leaf, as_group}`, `From` impls into `Node` | removed; `match` on `Node::Leaf(e)` and `Node::Group(label, errors)` |
 | `Display` and `Error` for `Node` and `Subgroup` | removed; `match` on `Node` and render the leaf, or iterate `leaves()` |
@@ -141,12 +141,12 @@ Read these first: the compiler does not flag them.
 | `with_context` module | private; use the crate-root exports |
 | `WithContext<C, E, F>`, fields `context`, `error`, `new` | `WithContext<C, E>`, same fields and `new` |
 | `WithContext::with_format::<F>()` | removed; pick the strategy where you render |
-| `From<(C, E)> for WithContext`, `(c, e).into()` | removed; `WithContext::new(c, e)` or `with_context` |
+| `From<(C, E)> for WithContext`, `(c, e).into()` | removed; `WithContext::new(c, e)` or `result.context(c)` |
 | `WithPath<C, E>` | `WithPath<P, E>`; build it with `result.with_path(path)` |
 | `ContextField`, `ErrorField`, `ContextPath` | removed |
 | `Colon`, `PathColon` | removed; `WithContext` and `WithPath` always render as `context: error` in `OneLine` |
-| `ResultExt::context(c)` | `ResultExt::with_context(c)`. 0.5 needs `E: Error` and `C: Display`, so `Result<_, String>` no longer works. `anyhow::Context` and the context traits of eyre and snafu also have `with_context`: with one of them in scope too, the call fails with E0034, so write `ResultExt::with_context(result, c)`. |
-| `ResultExt::with_context(\|\| c)` | `ResultExt::with_context_lazy(\|\| c)` |
+| `ResultExt::context(c)` | `ResultExt::context(c)`. 0.5 needs `E: Error` and `C: Display`, so `Result<_, String>` no longer works. |
+| `ResultExt::with_context(\|\| c)` | `ResultExt::with_context(\|\| c)` |
 
 ## [0.4.0] - 2026-11-13
 

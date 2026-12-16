@@ -35,16 +35,10 @@ mod sealed {
 ///
 /// let error = parse()
 ///     .map_err(Arc::<dyn Error + Send + Sync>::from)
-///     .with_context("parsing the port")
+///     .context("parsing the port")
 ///     .unwrap_err();
 /// assert_eq!(error.one_line().to_string(), "parsing the port: invalid digit found in string");
 /// ```
-///
-/// `anyhow::Context` and the context traits of eyre and snafu also have a
-/// `with_context` method. With one of them and `ResultExt` both in scope,
-/// `result.with_context(c)` fails with E0034 at the call site. Importing
-/// either trait as `_` does not help. Call the method as a function instead:
-/// `ResultExt::with_context(result, c)`.
 pub trait ResultExt<T, E: Error>: sealed::Sealed {
     /// Wraps the error in a [`WithContext`] with `context`.
     ///
@@ -53,10 +47,10 @@ pub trait ResultExt<T, E: Error>: sealed::Sealed {
     ///
     /// use errortools::{ErrorExt, ResultExt};
     ///
-    /// let error = Err::<(), _>(io::Error::other("disk full")).with_context("reading").unwrap_err();
+    /// let error = Err::<(), _>(io::Error::other("disk full")).context("reading").unwrap_err();
     /// assert_eq!(error.one_line().to_string(), "reading: disk full");
     /// ```
-    fn with_context<C: Display>(self, context: C) -> Result<T, WithContext<C, E>>;
+    fn context<C: Display>(self, context: C) -> Result<T, WithContext<C, E>>;
 
     /// Wraps the error in a [`WithContext`] with the context returned by `f`.
     /// `f` runs only on `Err`.
@@ -68,11 +62,11 @@ pub trait ResultExt<T, E: Error>: sealed::Sealed {
     ///
     /// let id = 7;
     /// let error = Err::<(), _>(io::Error::other("gone"))
-    ///     .with_context_lazy(|| format!("loading user {id}"))
+    ///     .with_context(|| format!("loading user {id}"))
     ///     .unwrap_err();
     /// assert_eq!(error.one_line().to_string(), "loading user 7: gone");
     /// ```
-    fn with_context_lazy<C: Display>(self, f: impl FnOnce() -> C) -> Result<T, WithContext<C, E>>;
+    fn with_context<C: Display>(self, f: impl FnOnce() -> C) -> Result<T, WithContext<C, E>>;
 
     /// Wraps the error in a [`WithPath`] with `path`.
     ///
@@ -127,7 +121,7 @@ pub trait ResultExt<T, E: Error>: sealed::Sealed {
     /// assert_eq!(Ok::<_, io::Error>(3).unwrap_chain(), 3);
     ///
     /// let payload = panic::catch_unwind(|| {
-    ///     Err::<(), _>(io::Error::other("disk full")).with_context("reading").unwrap_chain()
+    ///     Err::<(), _>(io::Error::other("disk full")).context("reading").unwrap_chain()
     /// })
     /// .unwrap_err();
     /// assert_eq!(
@@ -159,17 +153,17 @@ pub trait ResultExt<T, E: Error>: sealed::Sealed {
 }
 
 impl<T, E: Error> ResultExt<T, E> for Result<T, E> {
-    fn with_context<C: Display>(self, context: C) -> Result<T, WithContext<C, E>> {
+    fn context<C: Display>(self, context: C) -> Result<T, WithContext<C, E>> {
         self.map_err(|error| WithContext::new(context, error))
     }
 
-    fn with_context_lazy<C: Display>(self, f: impl FnOnce() -> C) -> Result<T, WithContext<C, E>> {
+    fn with_context<C: Display>(self, f: impl FnOnce() -> C) -> Result<T, WithContext<C, E>> {
         self.map_err(|error| WithContext::new(f(), error))
     }
 
     #[cfg(feature = "std")]
     fn with_path<P: AsRef<Path>>(self, path: P) -> Result<T, WithPath<P, E>> {
-        self.with_context(DisplayPath::new(path))
+        self.context(DisplayPath::new(path))
     }
 
     #[track_caller]

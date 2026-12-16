@@ -5,8 +5,8 @@ Read this for nesting context layers, paths, source locations, or picking a cont
 `WithContext<C, E>` has public fields `context` and `error`. Its `Display` writes only the context (`C: Display`), and `source()` returns `&self.error`. It carries no strategy: the print site decides, so `one_line()` gives `"<context>: <error>"` and `chain()` gives the context with the error one rung below. `ResultExt` adds to every `Result<T, E: Error>`:
 
 ```rust
-fn with_context<C: Display>(self, context: C) -> Result<T, WithContext<C, E>>;
-fn with_context_lazy<C: Display>(self, f: impl FnOnce() -> C) -> Result<T, WithContext<C, E>>;
+fn context<C: Display>(self, context: C) -> Result<T, WithContext<C, E>>;
+fn with_context<C: Display>(self, f: impl FnOnce() -> C) -> Result<T, WithContext<C, E>>;
 fn with_path<P: AsRef<Path>>(self, path: P) -> Result<T, WithPath<P, E>>; // std
 fn located(self) -> Result<T, Located<E>>;
 ```
@@ -38,7 +38,7 @@ use errortools::{ErrorExt, ResultExt, WithContext};
 type IdError = WithContext<u32, TryFromIntError>;
 
 fn narrow(value: u32) -> Result<u16, IdError> {
-    u16::try_from(value).with_context(value)
+    u16::try_from(value).context(value)
 }
 // narrow(70_000).unwrap_err().one_line(): "70000: number too large to fit in target type"
 ```
@@ -56,7 +56,7 @@ enum Error {
     Create(#[source] WithPath<PathBuf, WithContext<usize, io::Error>>),
 }
 
-return Err(e).with_context(attempt).with_path(path.to_owned()).map_err(Error::Create);
+return Err(e).context(attempt).with_path(path.to_owned()).map_err(Error::Create);
 ```
 
 ```text

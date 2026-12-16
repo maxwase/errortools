@@ -27,7 +27,7 @@ use errortools::{ManyErrors, ResultExt, ResultIteratorExt, WithContext};
 fn check_ports(ports: &[&'static str]) -> Result<Vec<u16>, Error> {
     ports
         .iter()
-        .map(|&p| p.parse::<u16>().with_context(p))
+        .map(|&p| p.parse::<u16>().context(p))
         .collect_all()
         .map_err(Error::Ports)
 }

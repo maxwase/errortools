@@ -31,7 +31,7 @@ impl Suggest for MissingEnv {
 /// Wrap a `disk full` `io::Error` in the context `"reading"` and expect it to display as `"reading"`.
 #[test]
 fn display_is_context_only() {
-    let error = disk_full().with_context("reading").unwrap_err();
+    let error = disk_full().context("reading").unwrap_err();
 
     assert_eq!(error.to_string(), "reading");
 }
@@ -107,13 +107,13 @@ fn thiserror_from_and_transparent() {
     );
 }
 
-/// 1. Call `with_context_lazy` on `Ok` with a closure that bumps a counter.
+/// 1. Call `with_context` on `Ok` with a closure that bumps a counter.
 /// 2. Expect the counter to stay 0.
 #[test]
-fn with_context_lazy_not_called_on_ok() {
+fn with_context_not_called_on_ok() {
     let calls = Cell::new(0);
 
-    let result = Ok::<_, io::Error>(()).with_context_lazy(|| {
+    let result = Ok::<_, io::Error>(()).with_context(|| {
         calls.set(calls.get() + 1);
         "never"
     });
@@ -157,12 +157,12 @@ fn unwrap_chain_panic_message() {
     let test_cases: [TestCase; 2] = [
         TestCase {
             name: "unwrap_chain",
-            run: || disk_full().with_context("reading").unwrap_chain(),
+            run: || disk_full().context("reading").unwrap_chain(),
             expected: "called `unwrap_chain()` on an `Err` value: reading: disk full",
         },
         TestCase {
             name: "expect_chain",
-            run: || disk_full().with_context("reading").expect_chain("boot"),
+            run: || disk_full().context("reading").expect_chain("boot"),
             expected: "boot: reading: disk full",
         },
     ];
@@ -180,8 +180,8 @@ fn unwrap_chain_panic_message() {
 #[test]
 fn suggest_forwards_through_context() {
     let error = Err::<(), _>(MissingEnv)
-        .with_context("loading env")
-        .with_context("booting")
+        .context("loading env")
+        .context("booting")
         .unwrap_err();
 
     let hint = Formatted::<_, Suggestion>::new(&error).to_string();

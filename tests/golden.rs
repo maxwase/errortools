@@ -82,7 +82,7 @@ fn many_strategies() {
 #[test]
 fn with_context_one_line() {
     let error = Err::<(), _>(msg(&["read failed", "disk full"]))
-        .with_context("loading config")
+        .context("loading config")
         .unwrap_err();
 
     golden("with_context.one_line", error.one_line().to_string());

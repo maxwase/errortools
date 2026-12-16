@@ -77,10 +77,8 @@ Error: Failed to read config: app.conf: No such file or directory (os error 2)
 | `anyhow` call | Typed replacement |
 |---|---|
 | anyhow `context("Read config")?` (no data) | `.map_err(Error::ReadConfig)?` |
-| anyhow `with_context(\|\| format!("Read {path}"))?` | variant holding `WithPath<..>` / `WithContext<..>`, then `.with_path(path)?` / `.with_context(id)?` if it is `#[from]`, else add `.map_err(Error::Variant)` |
+| anyhow `with_context(\|\| format!("Read {path}"))?` | variant holding `WithPath<..>` / `WithContext<..>`, then `.with_path(path)?` / `.context(id)?` if it is `#[from]`, else add `.map_err(Error::Variant)` |
 | anyhow `context(..)` on an `Option` | `.ok_or(Error::MissingKey(key))?` |
-
-While a module still imports `anyhow::Context`, importing `errortools::ResultExt` as well makes `.with_context(..)` ambiguous: both traits define it, with different arguments (anyhow's takes a closure, errortools' takes the value; the lazy form is `with_context_lazy`). Convert a module's calls together and drop the `anyhow` import in the same change.
 
 ## Step 4: `bail!`, `ensure!`, `anyhow!`
 

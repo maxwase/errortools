@@ -874,20 +874,20 @@ pub fn errortools::Auto::get() -> &'static errortools::GlyphSet
 impl errortools::Glyphs for errortools::Unicode
 pub fn errortools::Unicode::get() -> &'static errortools::GlyphSet
 pub trait errortools::ResultExt<T, E: core::error::Error>: errortools::context::result_ext::sealed::Sealed
+pub fn errortools::ResultExt::context<C: core::fmt::Display>(self, C) -> core::result::Result<T, errortools::WithContext<C, E>>
 pub fn errortools::ResultExt::erase(self) -> core::result::Result<T, alloc::rcs::arc::Arc<(dyn core::error::Error + core::marker::Send + core::marker::Sync)>> where E: core::marker::Send + core::marker::Sync + 'static
 pub fn errortools::ResultExt::expect_chain(self, &str) -> T
 pub fn errortools::ResultExt::located(self) -> core::result::Result<T, errortools::Located<E>>
 pub fn errortools::ResultExt::unwrap_chain(self) -> T
-pub fn errortools::ResultExt::with_context<C: core::fmt::Display>(self, C) -> core::result::Result<T, errortools::WithContext<C, E>>
-pub fn errortools::ResultExt::with_context_lazy<C: core::fmt::Display>(self, impl core::ops::function::FnOnce() -> C) -> core::result::Result<T, errortools::WithContext<C, E>>
+pub fn errortools::ResultExt::with_context<C: core::fmt::Display>(self, impl core::ops::function::FnOnce() -> C) -> core::result::Result<T, errortools::WithContext<C, E>>
 pub fn errortools::ResultExt::with_path<P: core::convert::AsRef<std::path::Path>>(self, P) -> core::result::Result<T, errortools::WithPath<P, E>>
 impl<T, E: core::error::Error> errortools::ResultExt<T, E> for core::result::Result<T, E>
+pub fn core::result::Result<T, E>::context<C: core::fmt::Display>(self, C) -> core::result::Result<T, errortools::WithContext<C, E>>
 pub fn core::result::Result<T, E>::erase(self) -> core::result::Result<T, alloc::rcs::arc::Arc<(dyn core::error::Error + core::marker::Send + core::marker::Sync)>> where E: core::marker::Send + core::marker::Sync + 'static
 pub fn core::result::Result<T, E>::expect_chain(self, &str) -> T
 pub fn core::result::Result<T, E>::located(self) -> core::result::Result<T, errortools::Located<E>>
 pub fn core::result::Result<T, E>::unwrap_chain(self) -> T
-pub fn core::result::Result<T, E>::with_context<C: core::fmt::Display>(self, C) -> core::result::Result<T, errortools::WithContext<C, E>>
-pub fn core::result::Result<T, E>::with_context_lazy<C: core::fmt::Display>(self, impl core::ops::function::FnOnce() -> C) -> core::result::Result<T, errortools::WithContext<C, E>>
+pub fn core::result::Result<T, E>::with_context<C: core::fmt::Display>(self, impl core::ops::function::FnOnce() -> C) -> core::result::Result<T, errortools::WithContext<C, E>>
 pub fn core::result::Result<T, E>::with_path<P: core::convert::AsRef<std::path::Path>>(self, P) -> core::result::Result<T, errortools::WithPath<P, E>>
 pub trait errortools::ResultIteratorExt<T, E: core::error::Error>: core::iter::traits::iterator::Iterator<Item = core::result::Result<T, E>> + core::marker::Sized + errortools::many::collect::sealed::Sealed
 pub fn errortools::ResultIteratorExt::collect_all<B: core::iter::traits::collect::FromIterator<T>>(self) -> core::result::Result<B, errortools::ManyErrors<E>>

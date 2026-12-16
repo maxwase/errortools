@@ -4,11 +4,11 @@ description: >
   How to use the errortools crate (0.5) to report, tag, aggregate and transport
   Rust errors. Use whenever a task involves returning errors from main
   (including async main), exit codes, attaching a path / ID / attempt to an
-  error with with_context, logging an error chain, collecting failures from a
+  error with context, logging an error chain, collecting failures from a
   batch or a set of tasks, sending an error across a thread, task or channel,
   "did you mean" hints, custom error formats, or upgrading errortools 0.4 code.
   Trigger on: MainResult, MainError, ExitResult, Exit, ResultExt,
-  .with_context(, .with_context_lazy(, .with_path(, .located(, WithContext,
+  .context(, .with_context(, .with_path(, .located(, WithContext,
   WithPath, Located, ErrorExt, one_line(), chain(), pretty(), formatted(),
   detach(), Detached, ManyErrors, collect_all, partition_results, Format trait,
   OneLine, Chain, Pretty, Json, Tree, Joined, Auto, Suggest, Suggestion,
@@ -27,7 +27,7 @@ Values carry no strategy. The strategy is a type picked where the error is print
 |---|---|
 | Report an error from `main` | `MainResult<T, E, F = OneLine>` |
 | Report and exit with a chosen code | `exit::{Exit, ExitResult}` |
-| Attach a path, ID or attempt to an error | `.with_context(c)?` / `.with_context_lazy(\|\| c)?` / `.with_path(p)?` (`ResultExt`) producing `WithContext<C, E>` / `WithPath<P, E>` |
+| Attach a path, ID or attempt to an error | `.context(c)?` / `.with_context(\|\| c)?` / `.with_path(p)?` (`ResultExt`) producing `WithContext<C, E>` / `WithPath<P, E>` |
 | Print a chain where you cannot return it | `ErrorExt`: `.one_line()`, `.chain()`, `.pretty()`, `.formatted::<F>()` |
 | Move an error across a thread, task or channel | `.detach()` producing `Detached` |
 | Report every failure of a batch | `ManyErrors<E, L = !>`, `collect_all` / `partition_results` (`ResultIteratorExt`) |
@@ -95,14 +95,14 @@ fn main() -> ExitResult<(), Error> {
 
 The process exits when the rendered `ExitError` is dropped on the main thread. Do not log an `ExitError` with `{:?}` yourself; log `e.inner()`.
 
-## Attaching context: `.with_context(..)?`
+## Attaching context: `.context(..)?`
 
 A path, record ID or attempt number that callers will not `match` on belongs in a `WithContext`, not in a new variant. `ResultExt` adds to every `Result<T, E: Error>`:
 
 | Call | Produces | Use when |
 |---|---|---|
-| `.with_context(c)` | `WithContext<C, E>` | `c` is cheap (`&str`, a number, a copied ID) |
-| `.with_context_lazy(\|\| c)` | `WithContext<C, E>` | building `c` allocates; it runs only on failure |
+| `.context(c)` | `WithContext<C, E>` | `c` is cheap (`&str`, a number, a copied ID) |
+| `.with_context(\|\| c)` | `WithContext<C, E>` | building `c` allocates; it runs only on failure |
 | `.with_path(p)` | `WithPath<P, E>` | the context is a `Path`/`PathBuf`, which has no `Display` |
 | `.located()` | `Located<E>` | tag the caller's `file:line:column` |
 
@@ -169,7 +169,7 @@ The snapshot keeps text only, so the receiver cannot `match` on variants. When t
 
 ## Batches: `ManyErrors`
 
-Do not stop at the first failure of independent items and do not skip failures. `collect_all` (`ResultIteratorExt`) consumes an iterator of `Result`s and returns every `Ok` value or every error. Tag each item with `with_context` first, so the leaves say which item failed.
+Do not stop at the first failure of independent items and do not skip failures. `collect_all` (`ResultIteratorExt`) consumes an iterator of `Result`s and returns every `Ok` value or every error. Tag each item with `context` first, so the leaves say which item failed.
 
 ```rust
 use errortools::{ErrorExt, ManyErrors, ResultExt, ResultIteratorExt, Tree, WithContext};
@@ -184,7 +184,7 @@ enum Error {
 fn deploy_all(hosts: &[&'static str]) -> Result<Vec<u32>, Error> {
     hosts
         .iter()
-        .map(|&h| deploy(h).with_context(h))
+        .map(|&h| deploy(h).context(h))
         .collect_all()
         .map_err(Error::Deploy)
 }

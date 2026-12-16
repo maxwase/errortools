@@ -210,13 +210,13 @@ fn validate(host: &HostRecord) -> ManyErrors<FieldError, String> {
         host.address
             .parse::<IpAddr>()
             .map_err(Problem::Address)
-            .with_context("address"),
+            .context("address"),
     );
     errors.check(
         host.port
             .parse::<u16>()
             .map_err(Problem::Port)
-            .with_context("port"),
+            .context("port"),
     );
 
     errors
@@ -397,12 +397,6 @@ let io_error = errortools::sources(&*report).find_map(|e| e.downcast_ref::<io::E
 ```
 
 The explicit `*` matters for `chain()`: `anyhow::Error` and `eyre::Report` have an inherent `chain()` method that returns an iterator. With the `miette7` feature, `WithContext` and `ManyErrors` implement `miette::Diagnostic`.
-
-`anyhow::Context` and the context traits of eyre and snafu also have a `with_context` method. With one of them and `ResultExt` both in scope, `result.with_context(c)` fails with E0034 at the call site. Importing either trait as `_` does not help. Call the method as a function instead:
-
-```rust,ignore
-let config = ResultExt::with_context(fs::read(path), "reading the config")?;
-```
 
 ## Compared to std `Report`
 

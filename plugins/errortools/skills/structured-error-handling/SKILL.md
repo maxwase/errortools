@@ -8,7 +8,7 @@ description: >
   asserting on errors in tests. Trigger on: thiserror, #[source], #[from],
   #[error(...)], error enum, Error variant, map_err, impl From, transparent,
   even when the task doesn't name a skill explicitly. See using-errortools for
-  rendering, with_context and aggregation at runtime.
+  rendering, context and aggregation at runtime.
 ---
 
 # structured-error-handling
@@ -54,7 +54,7 @@ pub struct Error { index: u32, #[source] source: TryFromIntError }
 
 // GOOD: "<value>: <error>"
 pub type Error = errortools::WithContext<u32, TryFromIntError>;
-let id = u16::try_from(value).with_context(value)?;
+let id = u16::try_from(value).context(value)?;
 
 // BAD: variant exists only to attach a path
 #[error("IO at {path}")]
