@@ -111,6 +111,37 @@ fn leaves_depth_first_order() {
     assert_eq!(errors.len(), 4);
 }
 
+/// 1. Extend a collection holding leaf "a" with leaf "b".
+/// 2. Expect `Debug` to list both leaves.
+/// 3. Iterate it by reference and expect two leaves.
+/// 4. Iterate it by value and expect the texts `["a", "b"]`.
+#[test]
+fn extend_debug_and_into_iter() {
+    let mut errors = flat(&["a"]);
+    errors.extend([msg(&["b"])]);
+
+    assert_eq!(
+        format!("{errors:?}"),
+        r#"[Leaf(Msg { text: "a", source: None }), Leaf(Msg { text: "b", source: None })]"#
+    );
+
+    let mut borrowed = 0;
+    for node in &errors {
+        assert!(matches!(node, Node::Leaf(_)));
+        borrowed += 1;
+    }
+    assert_eq!(borrowed, 2);
+
+    let owned: Vec<&str> = errors
+        .into_iter()
+        .map(|node| match node {
+            Node::Leaf(leaf) => leaf.text,
+            Node::Group(label, _) => label,
+        })
+        .collect();
+    assert_eq!(owned, ["a", "b"]);
+}
+
 /// 1. Call `into_result` on an empty collection and expect `Ok`.
 /// 2. Call `into_result` on a collection with one leaf and expect `Err` holding it.
 #[test]
@@ -251,7 +282,8 @@ fn list_aligns_after_wide_marker() {
 
     assert_eq!(
         rendered,
-        "11 errors:\n1. k\n2. k\n3. k\n4. k\n5. k\n6. k\n7. k\n8. k\n9. k\n10. k\n11. l1\n    l2"
+        "11 errors:\n1. k\n2. k\n3. k\n4. k\n5. k\n6. k\n7. k\n8. k\n9. k\n10. k\n11. l1\n    l2",
+        "continuation line should align with the text after the widest marker `11. `"
     );
 }
 
