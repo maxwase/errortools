@@ -4,6 +4,8 @@ use snapbox::{cmd::Command, str};
 
 /// `sysexits::ExitCode::Config`.
 const CONFIG: i32 = 78;
+/// The exit code of a Rust process that panics in `main`.
+const PANIC: i32 = 101;
 
 /// 1. Run `exit_code`, which returns a config error through `ExitResult`.
 /// 2. Expect exit code 78 and the `OneLine` chain after `Error: `.
@@ -20,13 +22,13 @@ Error: failed to read config: file missing
 }
 
 /// 1. Run `exit_unwrap`, which calls `unwrap` on an `ExitResult` error.
-/// 2. Expect exit code 78 and the `unwrap` panic message on stderr.
+/// 2. Expect exit code 101 and the `unwrap` panic message on stderr.
 #[test]
 fn exit_unwrap() {
     let assert = Command::new(snapbox::cmd::cargo_bin!("exit_unwrap"))
         .env("LANG", "C.UTF-8")
         .assert()
-        .code(CONFIG);
+        .code(PANIC);
 
     let stderr = String::from_utf8_lossy(&assert.get_output().stderr);
     assert!(

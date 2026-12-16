@@ -109,7 +109,8 @@ pub type ExitResult<T, E, F = OneLine> = Result<T, ExitError<E, F>>;
 ///
 /// `Debug` renders `E` through `F` and marks the error as rendered. Dropping
 /// a rendered `ExitError` on the thread named `main` exits the process with
-/// [`code`](Self::code). Elsewhere, dropping it does nothing.
+/// [`code`](Self::code). Elsewhere, or while the thread is panicking (for
+/// example after `unwrap()`), dropping it does nothing.
 ///
 /// ```
 /// use std::thread;
@@ -226,14 +227,14 @@ impl<S: Error, E: From<S> + Exit, F> From<S> for ExitError<E, F> {
     }
 }
 
-/// Exits the process with `code` if the error was rendered and this is the
-/// main thread.
+/// Exits the process with `code` if the error was rendered, this is the main
+/// thread, and the thread is not panicking.
 impl<E, F> Drop for ExitError<E, F> {
     fn drop(&mut self) {
         let rendered = *self.rendered.get_mut();
         let on_main_thread = thread::current().name() == Some("main");
 
-        if rendered && on_main_thread {
+        if rendered && on_main_thread && !thread::panicking() {
             process::exit(self.code.into());
         }
     }
