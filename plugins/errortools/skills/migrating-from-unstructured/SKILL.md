@@ -25,7 +25,7 @@ Design rules for the new types are in `structured-error-handling`; the runtime A
 ## Step 1: dependencies
 
 ```toml
-errortools = "0.5"
+errortools = "0.4"
 thiserror  = "2"
 # anyhow = "1"   remove once the last use is gone
 ```

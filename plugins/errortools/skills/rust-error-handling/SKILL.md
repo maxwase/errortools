@@ -26,11 +26,11 @@ Three skills cover the surface. Load the one that matches the task; most tasks t
 
 ```toml
 [dependencies]
-errortools = "0.5"
+errortools = "0.4"
 thiserror  = "2"
 ```
 
-errortools 0.5 needs Rust 1.100. It works in `no_std` with `default-features = false`. The `alloc` feature (implied by `std`) gates `ManyErrors`; `std` gates `MainResult`, `exit`, the path helpers (`WithPath`, `DisplayPath`, `with_path`) and `Auto`. Optional: `serde` (`serialize_chain`, and `Serialize`/`Deserialize` for `ManyErrors`), `json` (the `Json` strategy), `miette7`.
+errortools 0.4 needs Rust 1.100. It works in `no_std` with `default-features = false`. The `alloc` feature (implied by `std`) gates `ManyErrors`; `std` gates `MainResult`, `exit`, the path helpers (`WithPath`, `DisplayPath`, `with_path`) and `Auto`. Optional: `serde` (`serialize_chain`, and `Serialize`/`Deserialize` for `ManyErrors`), `json` (the `Json` strategy), `miette7`.
 
 ## References
 

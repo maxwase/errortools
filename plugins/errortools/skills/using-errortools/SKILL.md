@@ -1,7 +1,7 @@
 ---
 name: using-errortools
 description: >
-  How to use the errortools crate (0.5) to report, tag, aggregate and transport
+  How to use the errortools crate (0.4) to report, tag, aggregate and transport
   Rust errors. Use whenever a task involves returning errors from main
   (including async main), exit codes, attaching a path / ID / attempt to an
   error with context, logging an error chain, collecting failures from a
@@ -19,7 +19,7 @@ description: >
 
 # using-errortools
 
-The runtime surface of `errortools` 0.5. Error type design (`#[source]` vs `#[from]`, message wording) is in `structured-error-handling`. Everything named here is exported from the crate root unless a module path is shown.
+The runtime surface of `errortools` 0.4. Error type design (`#[source]` vs `#[from]`, message wording) is in `structured-error-handling`. Everything named here is exported from the crate root unless a module path is shown.
 
 Values carry no strategy. The strategy is a type picked where the error is printed: `MainResult<T, E, F>`, `error.formatted::<F>()`, or `Formatted<T, F>`.
 

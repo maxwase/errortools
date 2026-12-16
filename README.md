@@ -27,7 +27,7 @@ A command-line tool wants a readable error and a meaningful exit code. Return `E
 
 ```toml
 [dependencies]
-errortools = "0.5"
+errortools = "0.4"
 sysexits = "0.13"
 thiserror = "2"
 ```
@@ -86,7 +86,7 @@ A library returns a typed error so that callers can match on it. Wrap each sourc
 
 ```toml
 [dependencies]
-errortools = "0.5"
+errortools = "0.4"
 thiserror = "2"
 ```
 
@@ -151,7 +151,7 @@ A service that validates input should report every problem at once, not only the
 
 ```toml
 [dependencies]
-errortools = { version = "0.5", features = ["json"] }
+errortools = { version = "0.4", features = ["json"] }
 thiserror = "2"
 ```
 

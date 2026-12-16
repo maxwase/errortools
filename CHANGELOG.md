@@ -5,99 +5,126 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.5.0] - Unreleased
+## [0.4.0] - Unreleased
 
-0.5 is a rewrite. The strategy now lives only in types you name where you render (`MainResult<T, E, Chain>`, `error.formatted::<Json>()`), never in the values you build. The upgrade table below maps every public 0.4 item.
+0.4 is a rewrite. The strategy now lives only in types you name where you render (`MainResult<T, E, Chain>`, `error.formatted::<Json>()`), never in the values you build. The upgrade table below maps every public 0.3 item.
 
 ### Changes that compile but print differently
 
 Read these first: the compiler does not flag them.
 
-- `WithContext`'s `Display` writes only the context. In 0.4 it wrote `context: error`. Code that prints a `WithContext` with `{}` now gets the context alone; use `one_line()` for the whole chain.
-- `WithContext::source()` returns the wrapped error. In 0.4 it returned the wrapped error's source and skipped one level. Code that walks `source()` by hand now sees one more level. `OneLine` output is unchanged. `Chain` now puts the context and the wrapped error on separate lines.
-- `ManyErrors::len()` counts every error in every group. In 0.4 it counted the direct children, so a group counted as 1.
-- `ManyErrors` headers count every error in every group. In 0.4 they counted the direct children.
-- A lone leaf now gets a header too: `1 error:`. In 0.4 it printed bare.
-- `ManyErrors`'s `Display` is now the deep `Joined` line, with each leaf's whole chain. In 0.4 it was a shallow summary: each child's own message, with no sources.
-- In `Tree` and `Joined`, each leaf prints its whole chain joined by `: ` on one row. In 0.4 `Tree` put each leaf source on its own `└─` row.
-- `List` nests children by three spaces, not four. `Bullets` is unchanged.
-- `Joined` escapes line breaks inside messages and labels as `\n` and `\r`. In 0.4 it wrote them as is.
-- `OneLine` escapes line breaks inside messages as the two characters `\n` and `\r`. In 0.4 it wrote them as is.
-- `errors.chain()` on a `ManyErrors` now resolves to `ErrorExt::chain`, which prints only the one-line summary, because `ManyErrors::source()` is `None`. In 0.4 the inherent `chain()` printed the tree. Use `errors.formatted::<Tree>()`.
+- `WithContext`'s `Display` writes only the context. In 0.3 it wrote `context: error`. Code that prints a `WithContext` with `{}` now gets the context alone; use `one_line()` for the whole chain.
+- `WithContext::source()` returns the wrapped error. In 0.3 it returned the wrapped error's source and skipped one level. Code that walks `source()` by hand now sees one more level. `OneLine` output is unchanged. `Chain` now puts the context and the wrapped error on separate lines.
+- `ManyErrors::len()` counts every error in every group. In 0.3 it counted the direct children, so a group counted as 1.
+- `ManyErrors` headers count every error in every group. In 0.3 they counted the direct children.
+- A lone error now gets a header too: `1 error:`. In 0.3 it printed bare.
+- `ManyErrors`'s `Display` is now the deep `Joined` line, with each leaf's whole chain. In 0.3 it was a shallow summary: each child's own message, with no sources. `errors.chain()` prints this line too.
+- In `Tree`, each leaf prints its whole chain joined by `: ` on one row. In 0.3 `Tree` put each leaf source on its own `└─` row.
+- `List` nests children by three spaces, not four, and lines up the continuation lines of a multi-line message under the message text. In 0.3 they were indented by two spaces. `Bullets` is unchanged.
+- Empty groups never render and never count. In 0.3 an empty group printed `label: no errors` and counted as one error.
+- `Joined` escapes line breaks inside messages and labels as `\n` and `\r`. In 0.3 it wrote them as is.
+- `OneLine` escapes line breaks inside messages as the two characters `\n` and `\r`. In 0.3 it wrote them as is.
+- `WithSuggestion` writes the separator only when the hint renders something. In 0.3 an error with no hint printed a trailing newline.
 
 ### Changed
 
 - The minimum supported Rust version is 1.100 (edition 2024).
-- **Breaking:** `MainResult<E, F, T = ()>` is now `MainResult<T, E, F = OneLine>`. `T` comes first and has no default.
-- **Breaking:** `FormatError` is renamed `ErrorExt`. Its renderers return `impl Display + Debug` instead of `FormattedRef`, and ignore formatter flags. `formatted::<F>()` checks `F: Format<Self>` at the call.
+- **Breaking:** `MainResult<E, F = OneLine, T = ()>` is now `MainResult<T, E, F = OneLine>`. `T` comes first and has no default. It is `Result<T, MainError<E, F>>` instead of `Result<T, DisplaySwapDebug<Formatted<E, F>>>`.
+- **Breaking:** `FormatError` is renamed `ErrorExt`. Its renderers return `impl Display + Debug` instead of `Formatted<&Self, F>`, and ignore formatter flags. `formatted::<F>()` checks `F: Format<Self>` at the call.
+- **Breaking:** the free function `chain` is renamed `sources`. It takes `&(dyn Error + 'static)` and returns an iterator that is `Clone` and `FusedIterator`. Its items can be downcast. For a `?Sized` or borrowed error, use the new `walk`.
 - **Breaking:** `WithContext<C, E, F>` loses its strategy parameter and is now `WithContext<C, E>`. `WithPath<C, E>` is now `WithPath<P, E>`, an alias of `WithContext<DisplayPath<P>, E>`.
-- **Breaking:** `ResultExt` is sealed.
-- **Breaking:** `ManyErrors<C, E, GC, F, GF>` is now `ManyErrors<E, L = !>`, an opaque struct. A leaf is any error `E`; put context on it with `WithContext`. `L` is the group label type; the default `!` means no groups. `Node<E, L>` is `Leaf(E)` or `Group(L, ManyErrors<E, L>)`.
-- **Breaking:** `Chain<C: Connectors>` and `Tree<C, HEADER>` are now `Chain<G: Glyphs>` and `Tree<G: Glyphs>`. `Unicode` and `Ascii` implement `Glyphs`.
+- **Breaking:** `ManyErrors<C, E, GC, F, GF>` is now `ManyErrors<E, L = !>`, an opaque struct instead of an enum. A leaf is any error `E`; put context on it with `WithContext`. `L` is the group label type; the default `!` means no groups. `Node<E, L>` is `Leaf(E)` or `Group(L, ManyErrors<E, L>)`. `push` takes the leaf alone, `push_node` takes a `Node`, and `FromIterator` and `Extend` take `E`.
+- **Breaking:** `Chain<C: Connectors>` and `Tree<Conn, HEADER>` are now `Chain<G: Glyphs>` and `Tree<G: Glyphs>`. `Unicode` and `Ascii` implement `Glyphs`.
 - **Breaking:** `OneLine` takes a separator parameter: `OneLine<S: Sep = ColonSpace>`.
-- **Breaking:** `NewLine`, `Space` and `ColonSpace` are unit structs that implement `Sep`, not aliases of `Lit`.
-- **Breaking:** `sources` takes `&(dyn Error + 'static)` and returns an iterator that is `Clone` and `FusedIterator`. Its items can be downcast. For a `?Sized` or borrowed error, use the new `walk`.
-- **Breaking:** the `many_errors`, `separator` and `with_context` modules are private. Their items are exported at the crate root.
+- **Breaking:** `WithSuggestion<F, Sep>` is `(F, Then<S, Suggestion>)` instead of an alias of `Add`.
+- **Breaking:** `NewLine`, `Space` and `ColonSpace` are unit structs that implement `Sep`. `ColonSpace` is no longer an alias of `Add<ColonChar, Space>`.
+- **Breaking:** the `many_errors`, `separator`, `with_context` and `path_display` modules are private. Their items are exported at the crate root.
+- `Suggestion` formats any `E: Suggest`; the `E: Error` bound is gone.
 
 ### Added
 
 - `Pretty`: the layout of std `Report::pretty(true)`, byte for byte.
 - `Json` (feature `json`) and `ErrorExt::serialize_chain` (feature `serde`): the chain as `{"error":"top","error.sources":["mid","root"]}`.
 - `Glyphs`, `GlyphSet` and `Auto`: `Auto` picks Unicode or ASCII glyphs from the environment, once per process.
+- `MainError<E, F>`: the error half of `MainResult`. `From<S>` is implemented for every `S: Error` with `E: From<S>`, so `?` in `main` converts in one hop.
 - `exit::{Exit, ExitResult, ExitError}`: return an error from `main` with your own exit code.
 - `ErrorExt::{pretty, find_source}`.
-- `ResultExt::{with_path, located, erase, unwrap_chain, expect_chain}` and `Located<E>`.
+- `ResultExt` (sealed) on `Result`: `context`, `with_context`, `with_path`, `located`, `erase`, `unwrap_chain`, `expect_chain`, and `Located<E>`.
 - `ManyErrors::{check, nodes, leaves, map, map_labels}` and `ResultIteratorExt::{collect_all, partition_results}`.
-- `Sep`, `SemicolonSpace`.
+- Tuple strategies: tuples of 2 to 6 `Format` strategies implement `Format` and run left to right against the same value, e.g. `(OneLine, NewLine, Suggestion)`.
+- `Sep`, `SemicolonSpace` and `Then<S, R>`, which writes `S` and then `R`, but only when `R` renders something.
 - `walk`: iterates over a chain like `sources`, for errors that are `?Sized` or not `'static`.
+- `inner` and `into_inner` on `Formatted`, `MainError` and `DisplayPath`; `DisplayPath::new`.
+- `Suggest` for `WithContext`, forwarding to the wrapped error.
+- `#[diagnostic::on_unimplemented]` messages on `Format`, `Sep`, `Glyphs` and `Suggest`.
 - `miette::Diagnostic` for `WithContext` and `ManyErrors` (feature `miette7`).
 - `Serialize` and `Deserialize` for `ManyErrors` and `Node` (feature `serde`).
 - Examples `cli`, `library`, `service` and `custom_strategy`. A test checks that the README shows their exact code and output.
 
 ### Removed
 
-- **Breaking:** `Lit`, `ColonChar`, `Connectors`, `TreeConnectors`, `ErrorSet`, `Subgroup`, `ContextField`, `ErrorField`, `ContextPath`, `Colon`, `PathColon`, `DisplaySwapDebug`, `MainResultWithSuggestion`, `Display` for `MainError`, `Display` and `Error` for `Node` and `Subgroup`, `ManyErrors::into_group`, `push_some`, `err`, `map_err`, `map_context`, the `Add` and `AddAssign` impls on `ManyErrors`, `From<(C, E)>` for `WithContext`, `From<(C, Result<T, E>)>` for `ManyErrors`, `ErrorCount`, `LeafChain`, `NO_ERRORS`, `FormattedRef`, `Detached` with `FormatError::detach` and `ManyErrors::detach`, the `indent` module with `indented` and `Repeat`, the `HEADER` parameter of `Tree`, and every `with_formats` and `with_format` method.
+- **Breaking:** `Add<L, R>` and the `separator` aliases `WithSep`, `WithSpace`, `WithNewLine`, `WithColonSpace`. Use tuples.
+- **Breaking:** the `impl_ref_format!` macro and the `Format<&T>` forwarders on the built-in strategies.
+- **Breaking:** `ColonChar`, `Connectors`, `TreeConnectors` and the glyph consts on `Unicode` and `Ascii`.
+- **Breaking:** `DisplaySwapDebug`, `MainResultWithSuggestion` and `FormatError::suggestion`.
+- **Breaking:** `Colon`, `PathColon`, `ContextField`, `ErrorField`, `ContextPath`, `WithContextColon`, `WithContextPathColon`, `WithContext::with_format` and `From<(C, E)>` for `WithContext` and `Node`.
+- **Breaking:** the `ManyErrors` variants `None`, `One` and `Many`; `Subgroup`; `Node::{is_leaf, as_leaf, as_group}`; `Display` and `Error` for `Node` and `Subgroup`; `ManyErrors::{push_some, push_result, into_group, iter, iter_mut, ok, err, map_err, map_context, tree, list, bullets, joined}` and the inherent `one_line` and `formatted`; `Iter`, `IterMut` and `IntoIter`; the `Add` and `AddAssign` impls on `ManyErrors`; `From<(C, Result<T, E>)>` for `ManyErrors`; `FromIterator` and `Extend` of pairs, `WithContext`, `Node` and `ControlFlow`.
+- **Breaking:** `ErrorCount`, `LeafChain`, `NO_ERRORS`, the `indent` module with `indented` and `Repeat`, the `HEADER` parameter of `Tree`, and every `with_formats` method.
 
 ### Upgrade table
 
-| 0.4 | 0.5 |
+| 0.3 | 0.4 |
 |---|---|
 | `Format<E>` | `Format<T>` (same method) |
 | `AsDisplay` | `AsDisplay` |
-| `sources(&dyn Error)` | `sources(&(dyn Error + 'static))`, whose items can be downcast; `walk(&(dyn Error + 'a))` for a `?Sized` or borrowed error |
+| `impl_ref_format!(MyFmt)`, `Format<&T>` on the built-in strategies | removed; implement `Format<T>` only. The renderers borrow the value |
+| `chain(&dyn Error)` | `sources(&(dyn Error + 'static))`, whose items can be downcast; `walk(&(dyn Error + 'a))` for a `?Sized` or borrowed error |
 | `FormatError` | `ErrorExt` |
-| `FormatError::one_line()` | `ErrorExt::one_line()` |
-| `FormatError::chain()` | `ErrorExt::chain()` |
+| `FormatError::one_line()`, `FormatError::chain()` | `ErrorExt::one_line()`, `ErrorExt::chain()`; they return `impl Display + Debug` instead of `Formatted<&Self, F>` |
 | `FormatError::suggestion()` | `error.formatted::<Suggestion>()` |
 | `FormatError::formatted::<F>()` | `ErrorExt::formatted::<F>()` |
-| `FormatError::detach()` | removed; `serde_error::Error::new(&e)` from the `serde-error` crate for an owned, `Clone + Send + Sync` copy of the chain, or `Arc<E>` for a cheap `Clone` |
-| `Formatted<E, F>`, `new`, `inner`, `into_inner` | `Formatted<T, F>`, same methods |
-| `FormattedRef<'a, E, F>`, `FormattedRef::new` | removed; the `ErrorExt` renderers return `impl Display + Debug`. In a signature, write `impl Display + '_`, or own the value with `Formatted<E, F>` |
+| `Formatted<E, F>`, `Formatted::new` | `Formatted<T, F>`, `new`; adds `inner` and `into_inner` |
 | `OneLine` | `OneLine` (`OneLine<S = ColonSpace>`) |
 | `Chain<C>` | `Chain<G>` |
 | `Connectors` (`LAST`, `GAP`) | removed; implement `Glyphs` and return a `GlyphSet` (`last`, `gap`) |
 | `TreeConnectors` (`BRANCH`, `VERT`) | removed; `GlyphSet` fields `branch`, `pipe` |
-| `Unicode`, `Ascii` | `Unicode`, `Ascii` (now `Glyphs`) |
-| `Detached`, `message`, `cause`, `Detached::new`, `Detached::with_source` | removed; see `FormatError::detach()` |
+| `Unicode`, `Ascii` and their `BRANCH`, `VERT`, `LAST`, `GAP` consts | `Unicode`, `Ascii` (now `Glyphs`); read the glyphs with `Unicode::get()` |
 | `indent` module, `indent::indented`, `indent::Repeat` | removed |
 | `MainResult<E, F, T>` | `MainResult<T, E, F>` |
 | `MainResult<E>` | `MainResult<(), E>` |
 | `MainResultWithSuggestion<E, F, T>` | `MainResult<T, E, WithSuggestion<F>>` |
-| `MainError<E, F>`, `new`, `inner`, `into_inner` | `MainError<E, F>`, same methods |
-| `Display` for `MainError` | removed; `MainError` implements only `Debug`. Use `{:?}`, or `error.inner().formatted::<F>()` |
 | `WithSuggestion<F, Sep>` | `WithSuggestion<F, S>` |
-| `DisplaySwapDebug<T>`, `new`, `inner`, `into_inner` | removed; `MainError<E, F>` renders through `F` |
-| `many_errors` module | private; use the crate-root exports |
-| `many_errors::{Iter, IterMut, IntoIter}`, `ManyErrors::iter()` | `ManyErrors::nodes()` (`slice::Iter`); `IntoIterator` yields `vec::IntoIter` |
-| `ManyErrors::iter_mut()` | removed |
+| `DisplaySwapDebug<T>`, `DisplaySwapDebug::new`, `From<T> for DisplaySwapDebug<T>` | removed; `MainError<E, F>` (`new`, `inner`, `into_inner`) renders through `F` |
+| `DisplaySwapDebug<Formatted<E, F>>` | `MainError<E, F>` |
+| `.map_err(AppError::from)?` in `main` | `?`; `MainError<E, F>` converts any error `S` with `E: From<S>` |
+| `Add<L, R>` | `(L, R)` |
+| `Add<Add<A, B>, C>` | `(A, B, C)` |
+| `separator` module | private; use the crate-root exports |
+| `separator::WithSep<L, Sep, R>` | `(L, Sep, R)` |
+| `separator::WithSpace<L, R>`, `WithNewLine<L, R>`, `WithColonSpace<L, R>` | `(L, Space, R)`, `(L, NewLine, R)`, `(L, ColonSpace, R)` |
+| `separator::NewLine`, `separator::Space`, `separator::Empty` | `NewLine`, `Space`, `Empty` at the crate root; `NewLine` and `Space` implement `Sep` |
+| `separator::ColonSpace` (`Add<ColonChar, Space>`) | `ColonSpace`, a `Sep` struct |
+| `separator::ColonChar` | removed; implement `Sep` with `const SEP: &'static str = ":"` |
+| `Suggest`, `Suggestion` | `Suggest`, `Suggestion`; `Suggestion` needs only `E: Suggest` |
+| `path_display` module, `path_display::DisplayPath<T>` | `DisplayPath<P>` at the crate root; adds `new`, `inner` and `into_inner` |
+| `with_context` module | private; use the crate-root exports |
+| `WithContext<C, E, F>`, fields `context`, `error`, `new` | `WithContext<C, E>`, same fields and `new` |
+| `with_context::WithContextColon<C, E>` | `WithContext<C, E>` |
+| `WithContext::with_format::<F>()` | removed; pick the strategy where you render |
+| `From<(C, E)> for WithContext`, `(c, e).into()` | removed; `WithContext::new(c, e)` or `result.context(c)` |
+| `.map_err(\|e\| WithContext::new(c, e))` | `.context(c)`, or `.with_context(\|\| c)` to build the context only on error (`ResultExt`) |
+| `WithPath<C, E>`, `with_context::WithContextPathColon<C, E>` | `WithPath<P, E>`, an alias of `WithContext<DisplayPath<P>, E>`; build it with `result.with_path(path)` |
+| `with_context::Colon`, `with_context::PathColon` | removed; `WithContext` and `WithPath` always render as `context: error` in `OneLine` |
+| `with_context::ContextField`, `ErrorField`, `ContextPath` | removed |
+| `many_errors` module, `many_errors::strategy` module | private; use the crate-root exports |
+| `many_errors::{Ascii, Unicode, Connectors, TreeConnectors}` | `Ascii`, `Unicode` and `Glyphs` at the crate root |
 | `ManyErrors<C, E>` | `ManyErrors<WithContext<C, E>>` |
 | `ManyErrors<C, E, GC>` | `ManyErrors<WithContext<C, E>, GC>` |
+| `ManyErrors<C, E, GC, F, GF>` | `ManyErrors<WithContext<C, E>, GC>`; pick the strategy where you render |
 | `ManyErrors::{None, One, Many}` variants | removed; use `is_empty()`, `nodes()`, `leaves()` |
-| `ErrorSet<E>` | `ManyErrors<E>` |
 | `ManyErrors::new()` | `ManyErrors::new()` (no groups) or `ManyErrors::default()` |
 | `ManyErrors::is_empty()` | `ManyErrors::is_empty()` |
 | `ManyErrors::len()` | `ManyErrors::len()` (now counts every error in every group) |
-| `push_error(error)` | `push(error)` |
 | `push(context, error)` | `push(WithContext::new(context, error))` |
 | `push_some(context, option)` | `if let Some(e) = option { errors.push(WithContext::new(context, e)) }` |
 | `push_result(context, result)` | `check(result.context(context))` |
@@ -105,125 +132,32 @@ Read these first: the compiler does not flag them.
 | `sub.into_group(label)` | removed; `let mut group = ManyErrors::default(); group.push_group(label, sub);` |
 | `push_node(impl Into<Node>)` | `push_node(Node)` |
 | `into_result(ok)` | `into_result(ok)` |
+| `ok()` | `errors.is_empty()` (`.then_some(())` for the `Option`) |
 | `err()` | `(!errors.is_empty()).then_some(errors)`, or `into_result(())` |
+| `iter()`, `Iter` | `nodes()` (`slice::Iter`); `leaves()` for every error in every group |
+| `iter_mut()`, `IterMut` | removed |
+| `into_iter()`, `IntoIter` | `into_iter()` (`vec::IntoIter`) |
 | `map_err(f)` (maps the error inside each leaf) | `map(\|e\| WithContext::new(e.context, f(e.error)))`; `map(f)` maps whole leaves |
-| `map_context(f)` (maps each leaf context) | `map(\|e\| WithContext::new(f(e.context), e.error))`; `map_labels(f)` maps group labels, which 0.4 could not map |
-| `ManyErrors::collect_results(pairs)` | `pairs.into_iter().map(\|(c, r)\| r.context(c)).collect_all::<Vec<_>>()` |
-| `with_formats::<F, GF>()` | removed |
-| `tree()`, `chain()` | `formatted::<Tree>()` |
+| `map_context(f)` (maps each leaf context) | `map(\|e\| WithContext::new(f(e.context), e.error))`; `map_labels(f)` maps group labels, which 0.3 could not map |
+| `with_formats::<F, GF>()` on `ManyErrors`, `Node` and `Subgroup` | removed; pick the strategy where you render |
+| `tree()` | `formatted::<Tree>()` |
 | `list()` | `formatted::<List>()` |
 | `bullets()` | `formatted::<Bullets>()` |
-| `one_line()` | `one_line()`, `to_string()` or `formatted::<Joined>()` |
-| `detach()` | removed; `errors.map(\|e\| serde_error::Error::new(&e))` keeps the structure |
+| `joined()`, `one_line()` | `one_line()`, `to_string()` or `formatted::<Joined>()` |
 | `formatted::<F>()` (inherent) | `ErrorExt::formatted::<F>()` |
 | `a + b` (`Add<ManyErrors>`), `a += b` | removed; `b.into_iter().for_each(\|node\| a.push_node(node))` for a flat merge, or `a.push_group(label, b)` to keep a label |
 | `a + (c, e)`, `a += (c, e)` | removed; `a.push(WithContext::new(c, e))` |
 | `a + (c, r)`, `a += (c, r)` | removed; `a.check(r.context(c));` |
 | `a + opt`, `a += opt` (`Add<Option<I>>`, `AddAssign<Option<I>>`) | removed; `if let Some(e) = opt { a.push(e) }` |
-| `FromIterator` and `Extend` of `(C, E)`, `(C, Result)`, `WithContext`, `Node`, `ControlFlow` | `FromIterator<E>` and `Extend<E>`; `collect_all` and `partition_results` for `Result`s |
+| `FromIterator` and `Extend` of `(C, E)`, `WithContext`, `Node`, `ControlFlow` | `FromIterator<E>` and `Extend<E>`; `collect_all` and `partition_results` for `Result`s |
 | `From<(C, Result<T, E>)> for ManyErrors` | removed; `pairs.into_iter().map(\|(c, r)\| r.context(c)).collect_all::<Vec<_>>()` or `.partition_results()` |
 | `Node<C, E, GC, F, GF>`, `Leaf(WithContext)`, `Group(Subgroup)` | `Node<E, L>`, `Leaf(E)`, `Group(L, ManyErrors<E, L>)` |
 | `Node::{is_leaf, as_leaf, as_group}`, `From` impls into `Node` | removed; `match` on `Node::Leaf(e)` and `Node::Group(label, errors)` |
 | `Display` and `Error` for `Node` and `Subgroup` | removed; `match` on `Node` and render the leaf, or iterate `leaves()` |
 | `Subgroup`, `Subgroup::new`, fields `context` and `errors` | `Node::Group(label, errors)` |
-| `Tree<C, HEADER>` | `Tree<G>`; no option to drop the header |
+| `Tree<Conn, HEADER>` | `Tree<G>`; no option to drop the header |
 | `List`, `Bullets`, `Joined` | `List`, `Bullets`, `Joined` |
-| `many_errors::strategy` module, `ErrorCount`, `LeafChain`, `NO_ERRORS` | removed |
-| `DisplayPath<T>`, `new`, `inner`, `into_inner` | `DisplayPath<P>`, same methods |
-| `separator` module | private; use the crate-root exports |
-| `Lit<A, B>` | removed; implement `Sep` |
-| `ColonChar` | removed; implement `Sep` with `const SEP: &'static str = ":"` |
-| `NewLine`, `Space`, `ColonSpace` | `NewLine`, `Space`, `ColonSpace` (now `Sep` structs) |
-| `Empty` | `Empty` |
-| `Then<Sep, R>` | `Then<S, R>` |
-| tuple strategies `(A, B)` to `(A, B, C, D, E, F)` | unchanged |
-| `Suggest`, `Suggestion` | `Suggest`, `Suggestion` |
-| `with_context` module | private; use the crate-root exports |
-| `WithContext<C, E, F>`, fields `context`, `error`, `new` | `WithContext<C, E>`, same fields and `new` |
-| `WithContext::with_format::<F>()` | removed; pick the strategy where you render |
-| `From<(C, E)> for WithContext`, `(c, e).into()` | removed; `WithContext::new(c, e)` or `result.context(c)` |
-| `WithPath<C, E>` | `WithPath<P, E>`; build it with `result.with_path(path)` |
-| `ContextField`, `ErrorField`, `ContextPath` | removed |
-| `Colon`, `PathColon` | removed; `WithContext` and `WithPath` always render as `context: error` in `OneLine` |
-| `ResultExt::context(c)` | `ResultExt::context(c)`. 0.5 needs `E: Error` and `C: Display`, so `Result<_, String>` no longer works. |
-| `ResultExt::with_context(\|\| c)` | `ResultExt::with_context(\|\| c)` |
-
-## [0.4.0] - 2026-11-13
-
-### Added
-
-- Tuple strategies: tuples of 2 to 6 `Format` strategies implement `Format` and run left to right against the same value, e.g. `(OneLine, NewLine, Suggestion)` or `(ContextField, ColonSpace, ErrorField)`.
-- `separator::Lit<const A: char, const B: char>`: writes one or two fixed characters, e.g. `Lit<'-', '>'>` writes `->`. `NewLine`, `Space`, `ColonChar` and `ColonSpace` are aliases of it.
-- `separator::Then<Sep, R>`: writes `Sep` and then `R`, but only when `R` renders something.
-- `FormattedRef<'a, E, F>`: the borrowing twin of `Formatted`. Its `Display` needs only `F: Format<E>`, and `E` may be unsized (`dyn Error`).
-- `MainError<E, F>`: the error half of `MainResult`. `From<S>` is implemented for every `S: Error` with `E: From<S>`, so `?` in `main` converts `E` itself and any error `E` has a `From` impl for, in one hop.
-- `ResultExt::{context, with_context}` on `Result`: tags the error with a context value and yields a `WithContext`. The format strategy is inferred from the `From` target at the `?` or from the return type.
-- `Detached` (requires `alloc`): an owned, cloneable, `Send + Sync + 'static` snapshot of an error chain, taken with `FormatError::detach()` or built with `Detached::new` and `Detached::with_source`. It implements `Error` and renders through every strategy like the original.
-- `ManyErrors::collect_results`: splits `(context, Result)` pairs into `Ok(Vec<T>)` or the aggregate of every failure.
-- `ManyErrors`: `FromIterator` and `Extend` accept `(C, Result<T, E>)`; `Ok` items are skipped.
-- `ManyErrors::detach()`: inherent method that snapshots the deep one-line rendering, shadowing the shallow `FormatError::detach()`. `errs.map_err(|e| e.detach())` keeps the structure instead.
-- `ManyErrors::chain()`: inherent method, same rendering as `tree()`. Together with the inherent `one_line()` it shadows the shallow `FormatError` method of the same name on a concrete `ManyErrors`.
-- `inner()` and `into_inner()` on `Formatted`, `MainError`, `DisplaySwapDebug` and `DisplayPath`.
-- `DisplayPath::new`, a `const fn` constructor next to the existing `From` impl.
-- `#[diagnostic::on_unimplemented]` messages on `Format`, `Suggest`, `Connectors` and `TreeConnectors` that name the strategy and the value type.
-- Crate-root exports for the types used in signatures: `Lit`, `Then`, `NewLine`, `Space`, `ColonChar`, `ColonSpace`, `Empty`, `ContextField`, `ErrorField`, `ContextPath`, `WithPath`, `ResultExt`, `ErrorCount`, `LeafChain`.
-- `ErrorSet<E>`: alias of `ManyErrors<(), E, (), ErrorField, Empty>` for errors with no context. Leaves render as the bare error, groups carry no label. Build it with `push_error`, or collect or extend from an iterator of `E` (`FromIterator<E>` and `Extend<E>` hold for any `ManyErrors<(), E, ..>`).
-- Static assertions that the wrappers are `Send + Sync` whatever the strategy type.
-
-### Changed
-
-- **Breaking:** `FormatError::{one_line, chain, suggestion, formatted}` and the `ManyErrors` helpers (`tree`, `list`, `bullets`, `one_line`, `formatted`) return `FormattedRef<'_, Self, F>` instead of `Formatted<&Self, F>`. Code that only displays the result is unaffected.
-- **Breaking:** `MainResult<E, F, T>` is `Result<T, MainError<E, F>>` instead of `Result<T, DisplaySwapDebug<Formatted<E, F>>>`. The same change applies to `MainResultWithSuggestion`.
-- **Breaking:** `WithSuggestion<F, Sep>` is `(F, Then<Sep, Suggestion>)`. An error whose hint renders empty no longer prints a trailing separator.
-- **Breaking:** `with_context::Colon` and `with_context::PathColon` are tuples: `(ContextField, ColonSpace, ErrorField)` and `(ContextPath, ColonSpace, ErrorField)`.
-- **Breaking:** `NewLine`, `Space`, `ColonChar` and `ColonSpace` are type aliases of `Lit` instead of separate structs.
-- **Breaking:** the free function `chain()` is renamed `sources()`, so it no longer shares a name with `FormatError::chain()` and the `Chain` strategy.
-- **Breaking:** `ManyErrors::map_err` and `ManyErrors::map_context` keep the `F` and `GF` format parameters instead of resetting them to the defaults.
-- **Breaking:** `Iter`, `IterMut` and `IntoIter` are no longer exported at the crate root; they stay under `many_errors`.
-- **Breaking:** `path_display` is a private module; `DisplayPath` is exported at the crate root only. `many_errors` no longer re-exports `Ascii`, `Unicode`, `Connectors` and `TreeConnectors`.
-- A group label that renders empty (e.g. `GF = Empty`) no longer leaves a stray `" "` or `": "` before the group's errors, in `Display` and in every aggregate strategy.
-- **Breaking:** `push_group`, `into_group`, `push_node` and `FromIterator`/`Extend` of `Node` skip a group with no errors, so a sub-aggregate that collected nothing no longer counts as a failure. `into_group` on an empty aggregate returns an empty aggregate.
-- `List` and `Bullets` re-indent multiline content to the column right after the row marker, so continuation lines align under the text of `1. `, `10. ` and `• ` rows.
-- Tuple strategies render each element through a fresh formatter: width, precision and fill flags of the outer formatter no longer pad or truncate every field separately.
-- `Suggestion` formats any `E: Suggest`; the `E: Error` bound is gone.
-- The `Error` impls and rendering of `WithContext`, `ManyErrors`, `Node` and `Subgroup` no longer require `E: 'static`.
-- `DisplaySwapDebug::new` is a `const fn`, like the constructors of the other wrappers. `Formatted`, `FormattedRef`, `MainError`, `DisplaySwapDebug` and `WithContext` are `#[must_use]`.
-- `itertools` is a dev-dependency only. The crate's single runtime dependency is `derive-where`.
-
-### Removed
-
-- **Breaking:** `Add<L, R>` and the `separator` aliases `WithSep`, `WithSpace`, `WithNewLine`, `WithColonSpace`. Use tuples.
-- **Breaking:** the `impl_ref_format!` macro and the `Format<&T>` forwarders on the built-in strategies. `FormattedRef` makes them unnecessary.
-- **Breaking:** `From<E> for DisplaySwapDebug<Formatted<E, F>>`. `MainError` carries the `?` conversion now.
-- **Breaking:** `with_context::WithContextColon` and `with_context::WithContextPathColon`.
-- **Breaking:** `ManyErrors::joined()` and `ManyErrors::ok()`.
-
-### Migration
-
-| 0.3 | 0.4 |
-|---|---|
-| `Add<L, R>` | `(L, R)` |
-| `Add<Add<A, B>, C>` | `(A, B, C)` |
-| `WithSep<L, Sep, R>` | `(L, Sep, R)` |
-| `WithSpace<L, R>` | `(L, Space, R)` |
-| `WithNewLine<L, R>` | `(L, NewLine, R)` |
-| `WithColonSpace<L, R>` | `(L, ColonSpace, R)` |
-| `impl_ref_format!(MyFmt)` | delete it; implement `Format<T>` only |
-| `impl Format<&T> for MyFmt` | delete it; implement `Format<T>` only |
-| `Formatted<&E, F>` as a return type of the borrowing helpers | `FormattedRef<'_, E, F>` |
-| `DisplaySwapDebug<Formatted<E, F>>` | `MainError<E, F>` |
-| `DisplaySwapDebug::from(Formatted::new(e))` | `MainError::new(e)` |
-| `.map_err(AppError::from)?` in `main` | `?` |
-| `.map_err(\|e\| WithContext::new(ctx, e))` | `.context(ctx)` |
-| `WithContextColon<C, E>` | `WithContext<C, E>` |
-| `WithContextPathColon<C, E>` | `WithPath<C, E>` |
-| `errortools::chain(&error)` | `errortools::sources(&error)` |
-| `errs.joined()` | `errs.one_line()` |
-| `errs.ok()` | `errs.is_empty()` (`.then_some(())` for the `Option`) |
-| `errortools::{Iter, IterMut, IntoIter}` | `errortools::many_errors::{Iter, IterMut, IntoIter}` |
-| `errortools::path_display::DisplayPath` | `errortools::DisplayPath` |
-| `errortools::many_errors::{Ascii, Unicode, Connectors, TreeConnectors}` | `errortools::{Ascii, Unicode, Connectors, TreeConnectors}` |
-| `impl<E: Error + Suggest> Format<E>` bound copied from `Suggestion` | `E: Suggest` is enough |
+| `ErrorCount`, `LeafChain`, `NO_ERRORS` | removed |
 
 ## [0.3.1] - 2026-06-25
 
@@ -296,7 +230,6 @@ Read these first: the compiler does not flag them.
 - `DisplaySwapDebug<E>` wrapper that swaps `Debug`/`Display`.
 - `no_std` support via `default-features = false`.
 
-[0.5.0]: https://github.com/maxwase/errortools/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/maxwase/errortools/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/maxwase/errortools/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/maxwase/errortools/compare/v0.2.0...v0.3.0

@@ -1,7 +1,7 @@
 {
   "name": "rust-error-handling",
   "description": "Rust error-handling guidance built around the errortools and thiserror crates - MainResult, ErrorExt, WithContext, ManyErrors, suggestions, and custom Format strategies",
-  "version": "0.5.0",
+  "version": "0.4.0",
   "author": {
     "name": "Max Wase",
     "email": "max.vvase@gmail.com"
