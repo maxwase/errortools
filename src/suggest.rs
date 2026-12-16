@@ -83,6 +83,9 @@ use crate::{Format, WithContext};
 pub trait Suggest {
     /// Writes the hint for `self` to `f`. The default writes nothing.
     ///
+    /// On a type that also implements `Display`, `x.fmt(f)` is ambiguous.
+    /// Call `Suggest::fmt(&x, f)` instead.
+    ///
     /// ```
     /// use errortools::{Formatted, Suggest, Suggestion};
     ///
@@ -129,6 +132,9 @@ impl<C, E: Suggest> Suggest for WithContext<C, E> {
 }
 
 /// Renders the error's [`Suggest`] hint.
+///
+/// `WithSuggestion` needs the `std` feature. Without it, spell the same
+/// strategy as `(F, Then<NewLine, Suggestion>)`.
 ///
 /// ```
 /// use std::fmt;
