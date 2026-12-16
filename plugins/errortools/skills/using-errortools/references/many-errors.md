@@ -62,7 +62,7 @@ Render through `formatted::<Shape>()` (`ErrorExt`) or `Formatted<_, Shape>`. Eve
 └─ eu-west-1: Connection refused
 ```
 
-`all.formatted::<List>()` (`Bullets` is the same outline with `•` markers):
+`all.formatted::<List>()` (`Bullets` is a `•` outline that indents top rows by 2 and nests children by 2):
 
 ```text
 3 errors:

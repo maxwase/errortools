@@ -11,7 +11,8 @@ description: >
   .with_context(, .with_context_lazy(, .with_path(, .located(, WithContext,
   WithPath, Located, ErrorExt, one_line(), chain(), pretty(), formatted(),
   detach(), Detached, ManyErrors, collect_all, partition_results, Format trait,
-  OneLine, Chain, Pretty, Tree, Suggest, Suggestion, Then, sources() -- even
+  OneLine, Chain, Pretty, Json, Tree, Joined, Auto, Suggest, Suggestion,
+  WithSuggestion, Then, sources() -- even
   when only one is mentioned. See structured-error-handling for designing the
   error types themselves.
 ---
@@ -141,7 +142,7 @@ if let Err(e) = do_thing() {
 }
 ```
 
-These borrow the error, so it stays usable afterwards. `ErrorExt` also has `root_cause()`, `find_source::<T>()` and `contains::<T>()` for inspecting a chain.
+These borrow the error, so it stays usable afterwards. `ErrorExt` also has `root_cause()`, `find_source::<T>()` and `contains::<T>()` for inspecting a chain; these need a sized `'static` error (not `dyn Error` behind a borrow).
 
 ## Crossing a thread, task or channel: `Detached`
 

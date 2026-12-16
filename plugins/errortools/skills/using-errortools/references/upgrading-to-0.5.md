@@ -31,7 +31,16 @@ The model change: values no longer carry a strategy. Wrappers lost their `F` par
 | `push_some(c, opt)` | `if let Some(e) = opt { errors.push(WithContext::new(c, e)) }` |
 | `ManyErrors::collect_results(pairs)` | `iter.map(\|(c, r)\| r.with_context(c)).collect_all()` (`ResultIteratorExt`) |
 | `.err()` | `(!errors.is_empty()).then_some(errors)` or `into_result(())` |
-| `a + b`, `a += (c, r)` | removed; push into one aggregate, `a.push_group(label, b)`, or `a.check(r.with_context(c))` |
+| `a + b` | `b.into_iter().for_each(\|node\| a.push_node(node))` (flat merge); `a.push_group(label, b)` to keep a label |
+| `a += (c, r)` | `a.check(r.with_context(c));` |
+| `Add<Option<I>>` (`a + opt`) | `if let Some(e) = opt { a.push(e) }` |
+| `From<(C, Result<T, E>)>` / collecting `(c, result)` pairs into `ManyErrors` | `pairs.map(\|(c, r)\| r.with_context(c)).collect_all()` or `.partition_results()` |
+| `Subgroup` | `Node::Group(label, errors)` |
+| `sub.into_group(l)` | `let mut g = ManyErrors::default(); g.push_group(l, sub);` |
+| `Node::is_leaf`, `as_leaf`, `as_group` | removed; `match` on `Node::Leaf(e)` / `Node::Group(label, errors)` |
+| `From<(C, E)> for WithContext`, `(c, e).into()` | `WithContext::new(c, e)` |
+| `DisplaySwapDebug` | removed; `MainError<E, F>` renders through `F` |
+| `sources(&e)` on any error | `sources` takes `&(dyn Error + 'static)` and yields `'static` items for downcasting; for `?Sized` or borrowed errors use `errortools::walk(error: &(dyn Error + 'a))` |
 | `map_err(f)`, `map_context(f)` | `map(f)`, `map_labels(f)` |
 | `with_formats::<F, GF>()` | removed; pick the shape at the print site |
 | `errs.tree()`, `errs.chain()` | `errs.formatted::<Tree>()` |
@@ -48,7 +57,10 @@ The model change: values no longer carry a strategy. Wrappers lost their `F` par
 - `WithContext`'s `Display` is now the context only, and `source()` is the wrapped error. `{w}` used to print `"<context>: <error>"`; now use `w.one_line()`. Chains still render the same text.
 - `ManyErrors::len()` counts leaves recursively, not direct children. Headers match it.
 - Each leaf in `Tree` and `Joined` prints its whole chain joined by `": "`; `Tree` no longer puts leaf sources on their own `└─` rows.
-- `List` and `Bullets` nest by three spaces, not four.
+- `List` nests by three spaces, not four. `Bullets` is unchanged (top rows indent by 2, children nest by 2).
+- `ManyErrors`'s `Display` is now the deep `Joined` line (each leaf's full chain); 0.4 printed the shallow summary.
+- A lone leaf now gets a `1 error:` header; 0.4 printed it bare.
+- `Joined` escapes `\n` inside messages and labels; 0.4 passed it through.
 - `OneLine` escapes line breaks inside messages as `\n`.
 
 ## Simplifications to apply while there
