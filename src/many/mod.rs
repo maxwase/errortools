@@ -292,14 +292,17 @@ impl<E, L> ManyErrors<E, L> {
     {
         use alloc::string::ToString;
 
-        self.as_ref()
-            .map(|error| crate::ErrorExt::detach(error))
-            .map_labels(|label| label.to_string().into_boxed_str())
-    }
-
-    /// Borrows every leaf and label.
-    fn as_ref(&self) -> ManyErrors<&E, &L> {
-        ManyErrors(self.0.iter().map(Node::as_ref).collect())
+        ManyErrors(
+            self.0
+                .iter()
+                .map(|node| match node {
+                    Node::Leaf(error) => Node::Leaf(crate::ErrorExt::detach(error)),
+                    Node::Group(label, errors) => {
+                        Node::Group(label.to_string().into_boxed_str(), errors.detach_each())
+                    }
+                })
+                .collect(),
+        )
     }
 
     /// Applies `f` to every leaf, borrowing the closure.

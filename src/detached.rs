@@ -9,6 +9,8 @@ use core::{error::Error, fmt};
 /// borrows and no generic data, so it is `Send + Sync + 'static`. Every source
 /// is itself a `Detached`.
 ///
+/// The derived `Clone`, `PartialEq`, `Hash`, `Debug` and the drop glue recurse along the chain, so their depth equals the chain length.
+///
 /// ```
 /// use std::io;
 ///

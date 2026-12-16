@@ -54,12 +54,4 @@ impl<E, L> Node<E, L> {
             Self::Group(label, errors) => Node::Group(f(label), errors.map_labels_with(f)),
         }
     }
-
-    /// Borrows the leaf or the label and the group.
-    pub(super) fn as_ref(&self) -> Node<&E, &L> {
-        match self {
-            Self::Leaf(error) => Node::Leaf(error),
-            Self::Group(label, errors) => Node::Group(label, errors.as_ref()),
-        }
-    }
 }
