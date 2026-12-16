@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.4.0] - Unreleased
 
-0.4 is a rewrite. The strategy now lives only in types you name where you render (`MainResult<T, E, Chain>`, `error.formatted::<Json>()`), never in the values you build. The upgrade table below maps every public 0.3 item.
+0.4 is a rewrite. The strategy now lives only in types you name where you render (`MainResult<T, E, Chain>`, `error.formatted::<Json>()`), never in the values you build. The upgrade table below maps every public 0.3 item. The [upgrade guide](https://github.com/maxwase/errortools/blob/master/plugins/errortools/skills/using-errortools/references/upgrading-to-0.4.md) has the same table and output changes, plus simplifications to apply while upgrading.
 
 ### Changes that compile but print differently
 

@@ -6,7 +6,7 @@ description: >
   (including async main), exit codes, attaching a path / ID / attempt to an
   error with context, logging an error chain, collecting failures from a
   batch or a set of tasks, sending an error across a thread, task or channel,
-  "did you mean" hints, custom error formats, or upgrading errortools 0.4 code.
+  "did you mean" hints, custom error formats, or upgrading errortools 0.3 code.
   Trigger on: MainResult, MainError, ExitResult, Exit, ResultExt,
   .context(, .with_context(, .with_path(, .located(, WithContext,
   WithPath, Located, ErrorExt, one_line(), chain(), pretty(), formatted(),
@@ -40,7 +40,7 @@ Values carry no strategy. The strategy is a type picked where the error is print
 | `WithContext` nesting, paths, `Located`, choosing context types | `references/with-context.md` |
 | `ManyErrors` building, groups, render shapes, custom shapes | `references/many-errors.md` |
 | `Suggest` hints | `references/suggestions.md` |
-| 0.4 code that no longer compiles | `references/upgrading-to-0.5.md` |
+| 0.3 code that no longer compiles | `references/upgrading-to-0.4.md` |
 
 ## `main` returns `MainResult`
 

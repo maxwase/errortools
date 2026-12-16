@@ -435,9 +435,9 @@ With no features, the crate is `no_std` and keeps the chain strategies (`OneLine
 
 The minimum supported Rust version is 1.100.
 
-## Upgrading from 0.4
+## Upgrading from 0.3
 
-0.5 is a rewrite. [CHANGELOG.md](CHANGELOG.md) has a table that maps every 0.4 item to its replacement, and lists the changes that compile but print something different.
+0.4 is a rewrite. [CHANGELOG.md](CHANGELOG.md) has a table that maps every 0.3 item to its replacement, and lists the changes that compile but print something different. The [upgrade guide](https://github.com/maxwase/errortools/blob/master/plugins/errortools/skills/using-errortools/references/upgrading-to-0.4.md) adds simplifications to apply while upgrading.
 
 ## Skills
 

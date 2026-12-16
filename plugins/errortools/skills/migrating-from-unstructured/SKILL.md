@@ -7,7 +7,7 @@ description: >
   converting anyhow context / with_context calls, eliminating unwrap/expect from production
   code, or replacing manual eprintln + exit(1). Trigger on: anyhow, bail!,
   ensure!, anyhow::Context, Box<dyn Error>, String error, exit(1), unwrap(),
-  expect() -- even mid-refactor. For upgrading errortools 0.4 to 0.5 use
+  expect() -- even mid-refactor. For upgrading errortools 0.3 to 0.4 use
   using-errortools instead.
 ---
 
