@@ -86,7 +86,10 @@ fn miette_wrapped_diagnostic_forwards() {
     assert_eq!(help.as_deref(), Some(HELP));
     assert_eq!(labels, [Some(LABEL.to_owned())]);
     assert_eq!(source.as_deref(), Some(SOURCE));
-    assert_eq!(error.code().map(|code| code.to_string()).as_deref(), Some(CODE));
+    assert_eq!(
+        error.code().map(|code| code.to_string()).as_deref(),
+        Some(CODE)
+    );
     assert_eq!(error.severity(), Some(Severity::Warning));
     assert_eq!(error.url().map(|url| url.to_string()).as_deref(), Some(URL));
     let related: Vec<String> = error

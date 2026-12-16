@@ -212,6 +212,13 @@ fn render_all(errors: &errortools::ManyErrors<Owned, String>) -> [(&'static str,
 }
 
 #[cfg(feature = "alloc")]
+/// One named rendering checked by a law.
+struct TestCase {
+    name: &'static str,
+    rendered: String,
+}
+
+#[cfg(feature = "alloc")]
 proptest! {
     /// 1. Render a generated `ManyErrors` with every strategy.
     /// 2. Expect `no errors` when `len()` is 0.
@@ -272,18 +279,17 @@ proptest! {
         use errortools::{Bullets, List, Tree};
 
         let errors = build(&shapes).errors;
-        let rendered_all = [
-            ("tree", errors.formatted::<Tree>().to_string()),
-            ("list", errors.formatted::<List>().to_string()),
-            ("bullets", errors.formatted::<Bullets>().to_string()),
+        let test_cases: [TestCase; 3] = [
+            TestCase { name: "tree", rendered: errors.formatted::<Tree>().to_string() },
+            TestCase { name: "list", rendered: errors.formatted::<List>().to_string() },
+            TestCase { name: "bullets", rendered: errors.formatted::<Bullets>().to_string() },
         ];
 
-        for (name, rendered) in rendered_all {
+        for test_case in test_cases {
             prop_assert!(
-                rendered.split('\n').all(|line| !line.ends_with(char::is_whitespace)),
-                "{}: {:?}",
-                name,
-                rendered
+                test_case.rendered.split('\n').all(|line| !line.ends_with(char::is_whitespace)),
+                "Test case: {}",
+                test_case.name
             );
         }
     }
