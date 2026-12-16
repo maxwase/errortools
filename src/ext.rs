@@ -10,7 +10,9 @@ use crate::{Chain, Format, OneLine, Pretty, compose::isolated, sources};
 /// Renderers and source-chain lookups for every [`Error`].
 ///
 /// The renderers borrow the error, work on unsized errors such as
-/// `dyn Error`, and ignore formatter flags. Their `Debug` output equals their
+/// `dyn Error`, and ignore formatter flags. `detach` and `serialize_chain`
+/// work on `dyn Error` too; `root_cause`, `find_source` and `contains` need a
+/// sized error. Their `Debug` output equals their
 /// `Display` output.
 ///
 /// ```
@@ -112,6 +114,10 @@ pub trait ErrorExt: Error {
     /// Returns the last error in the source chain, or `self` if it has no
     /// source.
     ///
+    /// Needs `Self: Sized + 'static`, so it does not work on `dyn Error` or
+    /// through a report's deref. There, walk [`sources`](crate::sources)
+    /// instead: `sources(&*report).last()`.
+    ///
     /// ```
     /// use std::io;
     ///
@@ -135,6 +141,10 @@ pub trait ErrorExt: Error {
     /// Returns the first error of type `T`, checking `self` first, then each
     /// source.
     ///
+    /// Needs `Self: Sized + 'static`, so it does not work on `dyn Error` or
+    /// through a report's deref. There, walk [`sources`](crate::sources)
+    /// instead: `sources(&*report).find_map(|e| e.downcast_ref::<T>())`.
+    ///
     /// ```
     /// use std::io;
     ///
@@ -156,6 +166,10 @@ pub trait ErrorExt: Error {
     }
 
     /// Returns whether `self` or any source is of type `T`.
+    ///
+    /// Needs `Self: Sized + 'static`, so it does not work on `dyn Error` or
+    /// through a report's deref. There, walk [`sources`](crate::sources)
+    /// instead: `sources(&*report).any(|e| e.is::<T>())`.
     ///
     /// ```
     /// use std::{fmt, io};

@@ -39,7 +39,8 @@ use crate::compose::isolated;
 pub struct ManyErrors<E, L = !>(Vec<Node<E, L>>);
 
 impl<E> ManyErrors<E> {
-    /// Returns an empty collection with no groups.
+    /// Returns an empty collection. Only for `L = !` (no groups); use
+    /// `default()` when you need labels.
     ///
     /// ```
     /// use std::io;

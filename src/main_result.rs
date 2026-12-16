@@ -34,6 +34,29 @@ use crate::{Format, NewLine, OneLine, Suggestion, Then, compose::isolated};
 /// let error = run().unwrap_err();
 /// assert_eq!(format!("{error:?}"), "cannot read config: file missing");
 /// ```
+///
+/// `E` must implement `Error`, and std's `Box<dyn Error>` does not, so
+/// `MainResult<(), Box<dyn Error + Send + Sync>>` does not compile. Use a
+/// typed error, or turn the box into a [`Detached`](crate::Detached) with
+/// `.map_err(|e| e.detach())`:
+///
+/// ```
+/// use std::{error::Error, io};
+///
+/// use errortools::{Detached, ErrorExt, MainResult};
+///
+/// fn load() -> Result<(), Box<dyn Error + Send + Sync>> {
+///     Err(io::Error::other("file missing").into())
+/// }
+///
+/// fn run() -> MainResult<(), Detached> {
+///     load().map_err(|e| e.detach())?;
+///     Ok(())
+/// }
+///
+/// let error = run().unwrap_err();
+/// assert_eq!(format!("{error:?}"), "file missing");
+/// ```
 pub type MainResult<T, E, F = OneLine> = Result<T, MainError<E, F>>;
 
 /// A strategy that writes `F`, then the error's [`Suggestion`] after `S`.

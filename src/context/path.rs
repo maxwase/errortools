@@ -95,4 +95,17 @@ impl<P> From<P> for DisplayPath<P> {
 /// assert_eq!(error.to_string(), "no/such");
 /// assert!(error.one_line().to_string().starts_with("no/such: "));
 /// ```
+///
+/// To build one without a `Result`, call `WithPath::new` with the path and
+/// the error. `.into()` turns the path into a [`DisplayPath`]:
+///
+/// ```
+/// use std::{io, path::PathBuf};
+///
+/// use errortools::{ErrorExt, WithPath};
+///
+/// let path = PathBuf::from("app.conf");
+/// let error: WithPath<PathBuf, io::Error> = WithPath::new(path.into(), io::Error::other("line 3: bad value"));
+/// assert_eq!(error.one_line().to_string(), "app.conf: line 3: bad value");
+/// ```
 pub type WithPath<P, E> = WithContext<DisplayPath<P>, E>;

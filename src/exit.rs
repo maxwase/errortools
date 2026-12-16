@@ -41,6 +41,10 @@ use crate::{Format, OneLine, compose::isolated};
 /// The default is 1, the code std uses when `main` returns `Err`. The crate
 /// defines no code constants; [`sysexits`](https://docs.rs/sysexits) has them.
 ///
+/// The crate implements `Exit` for no type. The orphan rule stops you from
+/// implementing it for a crate type such as `ManyErrors`, so wrap it in a
+/// newtype of your own to use it with [`ExitResult`].
+///
 /// ```
 /// use errortools::exit::Exit;
 ///

@@ -35,6 +35,46 @@ use crate::{Format, WithContext};
 /// assert_eq!(Formatted::<_, Suggestion>::new(EnvError::Missing).to_string(), "copy .env.example to .env");
 /// assert_eq!(Formatted::<_, Suggestion>::new(EnvError::BadLine).to_string(), "");
 /// ```
+///
+/// The `ManyErrors` layouts (`Tree`, `List`, `Bullets`, `Joined`) do not
+/// print hints, and `ManyErrors` does not implement `Suggest`. To show them,
+/// render the tree, then the hint of each leaf that has one:
+///
+/// ```
+/// # #[cfg(feature = "alloc")] {
+/// use std::fmt::{self, Write};
+///
+/// use errortools::{ErrorExt, ManyErrors, Suggest, Suggestion, Tree};
+///
+/// #[derive(Debug, thiserror::Error)]
+/// enum EnvError {
+///     #[error("missing .env")]
+///     Missing,
+///     #[error("bad line")]
+///     BadLine,
+/// }
+///
+/// impl Suggest for EnvError {
+///     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+///         match self {
+///             Self::Missing => f.write_str("copy .env.example to .env"),
+///             Self::BadLine => Ok(()),
+///         }
+///     }
+/// }
+///
+/// let errors: ManyErrors<_> = ManyErrors::from_iter([EnvError::Missing, EnvError::BadLine]);
+///
+/// let mut out = errors.formatted::<Tree>().to_string();
+/// for leaf in errors.leaves() {
+///     let hint = leaf.formatted::<Suggestion>().to_string();
+///     if !hint.is_empty() {
+///         write!(out, "\nhelp: {hint}").unwrap();
+///     }
+/// }
+/// assert_eq!(out, "2 errors:\n├─ missing .env\n└─ bad line\nhelp: copy .env.example to .env");
+/// # }
+/// ```
 #[diagnostic::on_unimplemented(
     message = "`{Self}` has no suggestion to render",
     label = "`{Self}` does not implement `Suggest`",
