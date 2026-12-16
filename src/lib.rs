@@ -7,7 +7,11 @@ extern crate alloc;
 
 mod compose;
 mod context;
+#[cfg(feature = "std")]
+pub mod exit;
 mod ext;
+#[cfg(feature = "std")]
+mod main_result;
 #[cfg(feature = "serde")]
 mod serde;
 mod sources;
@@ -21,6 +25,8 @@ pub use compose::{
 pub use context::{DisplayPath, WithPath};
 pub use context::{Located, ResultExt, WithContext};
 pub use ext::ErrorExt;
+#[cfg(feature = "std")]
+pub use main_result::{MainError, MainResult, WithSuggestion};
 pub use sources::sources;
 #[cfg(feature = "std")]
 pub use strategy::Auto;
