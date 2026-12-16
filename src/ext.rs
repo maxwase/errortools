@@ -12,7 +12,7 @@ use crate::{Chain, Format, OneLine, Pretty, compose::isolated, sources};
 /// The renderers borrow the error, work on unsized errors such as
 /// `dyn Error`, and ignore formatter flags. `detach` and `serialize_chain`
 /// work on `dyn Error` too; `root_cause`, `find_source` and `contains` need a
-/// sized error. Their `Debug` output equals their
+/// sized error. The renderers' `Debug` output equals their
 /// `Display` output.
 ///
 /// ```
