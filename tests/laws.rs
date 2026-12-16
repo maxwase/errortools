@@ -151,12 +151,13 @@ struct Built {
     empty_labels: Vec<String>,
 }
 
-/// Builds `shapes` into a `ManyErrors`, labelling each group `<gN>` after its children.
+/// Builds `shapes` into a `ManyErrors`, prefixing each leaf with `<lN>` and labelling each group `<gN>` after its children.
 #[cfg(feature = "alloc")]
 fn build(shapes: &[Shape]) -> Built {
+    let mut leaves = 0;
     let mut labels = Vec::new();
     let mut empty_labels = Vec::new();
-    let errors = build_level(shapes, &mut labels, &mut empty_labels);
+    let errors = build_level(shapes, &mut leaves, &mut labels, &mut empty_labels);
 
     Built {
         errors,
@@ -165,10 +166,11 @@ fn build(shapes: &[Shape]) -> Built {
     }
 }
 
-/// Builds one level of `shapes`, recording each group label as non-empty or empty.
+/// Builds one level of `shapes`, numbering leaves and recording each group label as non-empty or empty.
 #[cfg(feature = "alloc")]
 fn build_level(
     shapes: &[Shape],
+    leaves: &mut usize,
     labels: &mut Vec<String>,
     empty_labels: &mut Vec<String>,
 ) -> errortools::ManyErrors<Owned, String> {
@@ -176,9 +178,12 @@ fn build_level(
 
     for shape in shapes {
         match shape {
-            Shape::Leaf(text) => errors.push(owned(std::slice::from_ref(text))),
+            Shape::Leaf(text) => {
+                errors.push(owned(&[format!("<l{leaves}>{text}")]));
+                *leaves += 1;
+            }
             Shape::Group(children) => {
-                let group = build_level(children, labels, empty_labels);
+                let group = build_level(children, leaves, labels, empty_labels);
                 let label = format!("<g{}>", labels.len() + empty_labels.len());
                 if group.is_empty() {
                     empty_labels.push(label.clone());
@@ -210,23 +215,27 @@ fn render_all(errors: &errortools::ManyErrors<Owned, String>) -> [(&'static str,
 proptest! {
     /// 1. Render a generated `ManyErrors` with every strategy.
     /// 2. Expect `no errors` when `len()` is 0.
-    /// 3. Otherwise expect the first line to start with `len()` followed by ` error`.
+    /// 3. Otherwise expect the first line to start with the exact header `{len} error:` or `{len} errors:`.
     #[test]
     fn law_header_counts_leaves(shapes in shapes("[a-z]{1,6}")) {
         let errors = build(&shapes).errors;
-        let header = format!("{} error", errors.len());
+        let n = errors.len();
+        let header = format!("{n} error{}:", if n == 1 { "" } else { "s" });
 
         for (name, rendered) in render_all(&errors) {
-            let first_line = rendered.split('\n').next().unwrap_or_default();
-            match errors.len() {
-                0 => prop_assert_eq!(&rendered, "no errors", "{}", name),
-                _ => prop_assert!(first_line.starts_with(&header), "{}: {:?}", name, rendered),
+            if n == 0 {
+                prop_assert_eq!(&rendered, "no errors", "{}", name);
+                continue;
             }
+            let Some(first_line) = rendered.lines().next() else {
+                return Err(TestCaseError::fail(format!("{name}: empty output")));
+            };
+            prop_assert!(first_line.starts_with(&header), "{}: {:?}", name, rendered);
         }
     }
 
     /// 1. Render a generated `ManyErrors` with every strategy.
-    /// 2. Expect every leaf message and every non-empty group label in each output.
+    /// 2. Expect every leaf message (unique through its `<lN>` prefix) and every non-empty group label in each output.
     /// 3. Expect no empty group label in any output.
     #[test]
     fn law_no_data_loss_many(shapes in shapes("[a-z]{1,6}")) {

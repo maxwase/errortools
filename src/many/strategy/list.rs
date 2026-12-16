@@ -69,10 +69,47 @@ mod tests {
     /// Count the digits of numbers around powers of ten and expect the decimal width.
     #[test]
     fn digits_counts_decimal_width() {
-        let cases = [(0, 1), (9, 1), (10, 2), (99, 2), (100, 3)];
+        struct TestCase {
+            name: &'static str,
+            number: usize,
+            expected: usize,
+        }
 
-        for (number, expected) in cases {
-            assert_eq!(digits(number), expected, "Test case: {number}");
+        let cases = [
+            TestCase {
+                name: "zero",
+                number: 0,
+                expected: 1,
+            },
+            TestCase {
+                name: "largest one digit",
+                number: 9,
+                expected: 1,
+            },
+            TestCase {
+                name: "smallest two digits",
+                number: 10,
+                expected: 2,
+            },
+            TestCase {
+                name: "largest two digits",
+                number: 99,
+                expected: 2,
+            },
+            TestCase {
+                name: "smallest three digits",
+                number: 100,
+                expected: 3,
+            },
+        ];
+
+        for TestCase {
+            name,
+            number,
+            expected,
+        } in cases
+        {
+            assert_eq!(digits(number), expected, "Test case: {name}");
         }
     }
 }
