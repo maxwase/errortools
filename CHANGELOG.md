@@ -45,7 +45,7 @@ Read these first: the compiler does not flag them.
 - `Json` (feature `json`) and `ErrorExt::serialize_chain` (feature `serde`): the chain as `{"error":"top","error.sources":["mid","root"]}`.
 - `Glyphs`, `GlyphSet` and `Auto`: `Auto` picks Unicode or ASCII glyphs from the environment, once per process.
 - `exit::{Exit, ExitResult, ExitError}`: return an error from `main` with your own exit code.
-- `ErrorExt::{pretty, root_cause, find_source, contains}`.
+- `ErrorExt::{pretty, find_source}`.
 - `ResultExt::{with_path, located, erase, unwrap_chain, expect_chain}` and `Located<E>`.
 - `ManyErrors::{check, nodes, leaves, map, map_labels, detach_each}` and `ResultIteratorExt::{collect_all, partition_results}`.
 - `Sep`, `SemicolonSpace`.

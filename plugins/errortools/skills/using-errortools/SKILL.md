@@ -142,7 +142,7 @@ if let Err(e) = do_thing() {
 }
 ```
 
-These borrow the error, so it stays usable afterwards. `ErrorExt` also has `root_cause()`, `find_source::<T>()` and `contains::<T>()` for inspecting a chain; these need a sized `'static` error (not `dyn Error` behind a borrow).
+These borrow the error, so it stays usable afterwards. `ErrorExt` also has `find_source::<T>()` for inspecting a chain; it needs a sized `'static` error (not `dyn Error` behind a borrow).
 
 ## Crossing a thread, task or channel: `Detached`
 

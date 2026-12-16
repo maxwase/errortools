@@ -809,23 +809,19 @@ impl<C, E> core::panic::unwind_safe::RefUnwindSafe for errortools::WithContext<C
 impl<C, E> core::panic::unwind_safe::UnwindSafe for errortools::WithContext<C, E> where C: core::panic::unwind_safe::UnwindSafe, E: core::panic::unwind_safe::UnwindSafe
 pub trait errortools::ErrorExt: core::error::Error
 pub fn errortools::ErrorExt::chain(&self) -> impl core::fmt::Display + core::fmt::Debug + use<'_, Self>
-pub fn errortools::ErrorExt::contains<T: core::error::Error + 'static>(&self) -> bool where Self: core::marker::Sized + 'static
 pub fn errortools::ErrorExt::detach(&self) -> errortools::Detached
 pub fn errortools::ErrorExt::find_source<T: core::error::Error + 'static>(&self) -> core::option::Option<&T> where Self: core::marker::Sized + 'static
 pub fn errortools::ErrorExt::formatted<F: errortools::Format<Self>>(&self) -> impl core::fmt::Display + core::fmt::Debug + use<'_, Self, F>
 pub fn errortools::ErrorExt::one_line(&self) -> impl core::fmt::Display + core::fmt::Debug + use<'_, Self>
 pub fn errortools::ErrorExt::pretty(&self) -> impl core::fmt::Display + core::fmt::Debug + use<'_, Self>
-pub fn errortools::ErrorExt::root_cause(&self) -> &(dyn core::error::Error + 'static) where Self: core::marker::Sized + 'static
 pub fn errortools::ErrorExt::serialize_chain(&self) -> impl serde_core::ser::Serialize + use<'_, Self>
 impl<E: core::error::Error + ?core::marker::Sized> errortools::ErrorExt for E
 pub fn E::chain(&self) -> impl core::fmt::Display + core::fmt::Debug + use<'_, Self>
-pub fn E::contains<T: core::error::Error + 'static>(&self) -> bool where Self: core::marker::Sized + 'static
 pub fn E::detach(&self) -> errortools::Detached
 pub fn E::find_source<T: core::error::Error + 'static>(&self) -> core::option::Option<&T> where Self: core::marker::Sized + 'static
 pub fn E::formatted<F: errortools::Format<Self>>(&self) -> impl core::fmt::Display + core::fmt::Debug + use<'_, Self, F>
 pub fn E::one_line(&self) -> impl core::fmt::Display + core::fmt::Debug + use<'_, Self>
 pub fn E::pretty(&self) -> impl core::fmt::Display + core::fmt::Debug + use<'_, Self>
-pub fn E::root_cause(&self) -> &(dyn core::error::Error + 'static) where Self: core::marker::Sized + 'static
 pub fn E::serialize_chain(&self) -> impl serde_core::ser::Serialize + use<'_, Self>
 pub trait errortools::Format<T: ?core::marker::Sized>
 pub fn errortools::Format::fmt(&T, &mut core::fmt::Formatter<'_>) -> core::fmt::Result

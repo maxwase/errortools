@@ -143,7 +143,7 @@ invalid port
    └─ number too large to fit in target type
 ```
 
-`WithContext` displays only its context and returns the wrapped error from `source()`, so each message appears once and every strategy sees each level. `find_source` and `contains` search the chain by type, and `root_cause` returns the last error in it.
+`WithContext` displays only its context and returns the wrapped error from `source()`, so each message appears once and every strategy sees each level. `find_source` searches the chain by type.
 
 ## Service: collect every error, then log it
 
@@ -389,10 +389,9 @@ Their report types deref to `dyn Error` (miette: `dyn Diagnostic`), so the `Erro
 eprintln!("{}", (*report).one_line());
 ```
 
-`root_cause`, `find_source` and `contains` need a sized error, so they do not work on `dyn Error`. Walk the chain with `sources` instead:
+`find_source` needs a sized error, so it does not work on `dyn Error`. Walk the chain with `sources` instead:
 
 ```rust,ignore
-let root = errortools::sources(&*report).last();
 let io_error = errortools::sources(&*report).find_map(|e| e.downcast_ref::<io::Error>());
 ```
 

@@ -11,9 +11,8 @@ use crate::{Chain, Format, OneLine, Pretty, compose::isolated, sources};
 ///
 /// The renderers borrow the error, work on unsized errors such as
 /// `dyn Error`, and ignore formatter flags. `detach` and `serialize_chain`
-/// work on `dyn Error` too; `root_cause`, `find_source` and `contains` need a
-/// sized error. The renderers' `Debug` output equals their
-/// `Display` output.
+/// work on `dyn Error` too; `find_source` needs a sized error. The renderers'
+/// `Debug` output equals their `Display` output.
 ///
 /// ```
 /// use std::io;
@@ -26,7 +25,7 @@ use crate::{Chain, Format, OneLine, Pretty, compose::isolated, sources};
 ///
 /// let error = LoadError(io::Error::other("disk full"));
 /// assert_eq!(error.one_line().to_string(), "failed to load config: disk full");
-/// assert!(error.contains::<io::Error>());
+/// assert!(error.find_source::<io::Error>().is_some());
 /// ```
 pub trait ErrorExt: Error {
     /// Renders the error through [`OneLine`]: `top: mid: root`.
@@ -111,33 +110,6 @@ pub trait ErrorExt: Error {
         render::<Self, F>(self)
     }
 
-    /// Returns the last error in the source chain, or `self` if it has no
-    /// source.
-    ///
-    /// Needs `Self: Sized + 'static`, so it does not work on `dyn Error` or
-    /// through a report's deref. There, walk [`sources`](crate::sources)
-    /// instead: `sources(&*report).last()`.
-    ///
-    /// ```
-    /// use std::io;
-    ///
-    /// use errortools::ErrorExt;
-    ///
-    /// #[derive(Debug, thiserror::Error)]
-    /// #[error("failed to load config")]
-    /// struct LoadError(#[source] io::Error);
-    ///
-    /// let error = LoadError(io::Error::other("disk full"));
-    /// assert_eq!(error.root_cause().to_string(), "disk full");
-    /// ```
-    fn root_cause(&self) -> &(dyn Error + 'static)
-    where
-        Self: Sized + 'static,
-    {
-        let top: &(dyn Error + 'static) = self;
-        sources(top).fold(top, |_, error| error)
-    }
-
     /// Returns the first error of type `T`, checking `self` first, then each
     /// source.
     ///
@@ -163,32 +135,6 @@ pub trait ErrorExt: Error {
         Self: Sized + 'static,
     {
         sources(self).find_map(|error| error.downcast_ref::<T>())
-    }
-
-    /// Returns whether `self` or any source is of type `T`.
-    ///
-    /// Needs `Self: Sized + 'static`, so it does not work on `dyn Error` or
-    /// through a report's deref. There, walk [`sources`](crate::sources)
-    /// instead: `sources(&*report).any(|e| e.is::<T>())`.
-    ///
-    /// ```
-    /// use std::{fmt, io};
-    ///
-    /// use errortools::ErrorExt;
-    ///
-    /// #[derive(Debug, thiserror::Error)]
-    /// #[error("failed to load config")]
-    /// struct LoadError(#[source] io::Error);
-    ///
-    /// let error = LoadError(io::Error::other("disk full"));
-    /// assert!(error.contains::<io::Error>());
-    /// assert!(!error.contains::<fmt::Error>());
-    /// ```
-    fn contains<T: Error + 'static>(&self) -> bool
-    where
-        Self: Sized + 'static,
-    {
-        self.find_source::<T>().is_some()
     }
 
     /// Copies the messages of the chain into an owned [`Detached`](crate::Detached).

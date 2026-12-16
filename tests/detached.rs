@@ -53,6 +53,9 @@ fn detach_each_preserves_tree() {
 fn detach_sources_downcast() {
     let detached = common::msg(&["a", "b", "c"]).detach();
 
-    assert_eq!(detached.root_cause().to_string(), "c");
+    assert_eq!(
+        errortools::sources(&detached).last().unwrap().to_string(),
+        "c"
+    );
     assert!(errortools::sources(&detached).all(|source| source.is::<Detached>()));
 }

@@ -49,7 +49,7 @@ fn sources_items_downcast() {
 
 /// 1. Wrap a `NotFound` `io::Error` in `LoadError`.
 /// 2. Expect `find_source::<io::Error>()` to return it with kind `NotFound`.
-/// 3. Expect `contains::<fmt::Error>()` to be false.
+/// 3. Expect `find_source::<fmt::Error>()` to be `None`.
 #[test]
 fn find_source_finds_inner_io() {
     let error = LoadError(io::Error::from(io::ErrorKind::NotFound));
@@ -57,13 +57,7 @@ fn find_source_finds_inner_io() {
     let found = error.find_source::<io::Error>().unwrap();
 
     assert_eq!(found.kind(), io::ErrorKind::NotFound);
-    assert!(!error.contains::<fmt::Error>());
-}
-
-/// Expect the root cause of `msg(["a", "b", "c"])` to display as `"c"`.
-#[test]
-fn root_cause_is_last() {
-    assert_eq!(msg(&["a", "b", "c"]).root_cause().to_string(), "c");
+    assert!(error.find_source::<fmt::Error>().is_none());
 }
 
 /// Render `msg(["a\nb", "c"])` with `one_line` and expect `"a\\nb: c"`.

@@ -23,6 +23,9 @@ use core::{error::Error, iter, iter::FusedIterator};
 ///
 /// let io_error = sources(&error).find_map(|e| e.downcast_ref::<io::Error>());
 /// assert_eq!(io_error.unwrap().to_string(), "disk full");
+///
+/// let root_cause = sources(&error).last().unwrap();
+/// assert_eq!(root_cause.to_string(), "disk full");
 /// ```
 ///
 /// A `&(dyn Error + Send + Sync + 'static)` upcasts to `&(dyn Error + 'static)`:

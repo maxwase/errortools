@@ -8,7 +8,7 @@ The model change: values no longer carry a strategy. Wrappers lost their `F` par
 
 | 0.4 | 0.5 |
 |---|---|
-| `use errortools::FormatError` | `use errortools::ErrorExt` (same `one_line`, `chain`, `formatted`; adds `pretty`, `root_cause`, `find_source`, `contains`) |
+| `use errortools::FormatError` | `use errortools::ErrorExt` (same `one_line`, `chain`, `formatted`; adds `pretty`, `find_source`) |
 | `FormattedRef<'_, E, F>` in a signature | `impl Display + '_`, or own the value with `Formatted<E, F>` |
 | `e.suggestion()` | `e.formatted::<Suggestion>()` |
 | `MainResult<E>`, `MainResult<E, F, T>` | `MainResult<(), E>`, `MainResult<T, E, F>` (success type first) |
