@@ -7,6 +7,13 @@ on:
   workflow_dispatch:
   workflow_call:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   RUSTFLAGS: -D warnings
 
@@ -36,6 +43,24 @@ jobs:
         with:
           key: doc
       - run: cargo doc --all-features --no-deps
+
+  docsrs:
+    name: docsrs
+    runs-on: ubuntu-24.04-arm
+    env:
+      RUSTDOCFLAGS: --cfg docsrs -D warnings
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.100"
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: nightly-2026-12-15
+      - uses: Swatinem/rust-cache@v2.9.1
+        with:
+          key: docsrs
+      - run: cargo +nightly-2026-12-15 doc --all-features --no-deps
 
   check:
     name: clippy + test (${{ matrix.features }})
