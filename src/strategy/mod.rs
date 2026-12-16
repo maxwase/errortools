@@ -14,5 +14,7 @@ pub use glyphs::Auto;
 pub use glyphs::{Ascii, GlyphSet, Glyphs, Unicode};
 #[cfg(feature = "json")]
 pub use json::Json;
+#[cfg(feature = "alloc")]
+pub(crate) use one_line::Escaped;
 pub use one_line::OneLine;
 pub use pretty::Pretty;

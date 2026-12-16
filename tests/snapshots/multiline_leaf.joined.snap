@@ -1,0 +1,5 @@
+---
+source: tests/golden.rs
+expression: rendered
+---
+2 errors: line1\n\nline3: cause; after

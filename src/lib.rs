@@ -8,6 +8,8 @@ extern crate alloc;
 mod compose;
 mod context;
 mod ext;
+#[cfg(feature = "alloc")]
+mod many;
 #[cfg(feature = "serde")]
 mod serde;
 mod sources;
@@ -21,6 +23,10 @@ pub use compose::{
 pub use context::{DisplayPath, WithPath};
 pub use context::{Located, ResultExt, WithContext};
 pub use ext::ErrorExt;
+#[cfg(feature = "alloc")]
+pub use many::{Bullets, Joined, List, Tree};
+#[cfg(feature = "alloc")]
+pub use many::{ManyErrors, Node, ResultIteratorExt};
 pub use sources::sources;
 #[cfg(feature = "std")]
 pub use strategy::Auto;

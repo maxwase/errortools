@@ -47,6 +47,36 @@ fn chain_json() {
     }
 }
 
+/// Render every many fixture with `Joined`, `Tree`, `Tree<Ascii>`, `List` and `Bullets` and compare each to its snapshot.
+#[cfg(feature = "alloc")]
+#[test]
+fn many_strategies() {
+    use errortools::{Bullets, Joined, List, Tree};
+
+    for (name, errors) in common::many_fixtures() {
+        golden(
+            &format!("{name}.joined"),
+            errors.formatted::<Joined>().to_string(),
+        );
+        golden(
+            &format!("{name}.tree"),
+            errors.formatted::<Tree>().to_string(),
+        );
+        golden(
+            &format!("{name}.tree_ascii"),
+            errors.formatted::<Tree<Ascii>>().to_string(),
+        );
+        golden(
+            &format!("{name}.list"),
+            errors.formatted::<List>().to_string(),
+        );
+        golden(
+            &format!("{name}.bullets"),
+            errors.formatted::<Bullets>().to_string(),
+        );
+    }
+}
+
 /// 1. Wrap `msg(["read failed", "disk full"])` in the context `"loading config"`.
 /// 2. Render it with `one_line` and compare it to the `with_context.one_line` snapshot.
 #[test]

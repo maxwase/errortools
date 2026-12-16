@@ -1,0 +1,9 @@
+---
+source: tests/golden.rs
+expression: rendered
+---
+3 errors:
+  • us-east-1 (2 errors):
+    • i-0a1: connection timed out
+    • i-0b2: connection refused
+  • eu-west-1: quota exceeded

@@ -67,9 +67,9 @@ impl<E: Error + ?Sized, S: Sep> Format<E> for OneLine<S> {
 }
 
 /// A [`fmt::Write`] adapter that writes `\n` and `\r` as escapes.
-struct Escaped<'a, 'b>(&'a mut fmt::Formatter<'b>);
+pub(crate) struct Escaped<'a, W: ?Sized>(pub(crate) &'a mut W);
 
-impl Write for Escaped<'_, '_> {
+impl<W: Write + ?Sized> Write for Escaped<'_, W> {
     fn write_str(&mut self, s: &str) -> fmt::Result {
         for piece in s.split_inclusive(['\n', '\r']) {
             let (text, escape) = split_line_break(piece);

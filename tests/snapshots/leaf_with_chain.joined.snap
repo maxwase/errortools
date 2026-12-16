@@ -1,0 +1,5 @@
+---
+source: tests/golden.rs
+expression: rendered
+---
+1 error: a.toml: disk full
