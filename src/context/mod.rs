@@ -61,8 +61,9 @@ impl<C, E> WithContext<C, E> {
 ///
 /// use errortools::{Located, ResultExt};
 ///
-/// let error: Located<io::Error> = Err::<(), _>(io::Error::other("boom")).located().unwrap_err();
-/// assert_eq!(error.context.line(), line!() - 1);
-/// assert_eq!(error.to_string(), format!("{}", error.context));
+/// let (error, line): (Located<io::Error>, u32) =
+///     (Err::<(), _>(io::Error::other("boom")).located().unwrap_err(), line!());
+/// let column = error.context.column();
+/// assert_eq!(error.to_string(), format!("{}:{line}:{column}", file!()));
 /// ```
 pub type Located<E> = WithContext<&'static Location<'static>, E>;

@@ -37,7 +37,7 @@ fn display_is_context_only() {
 }
 
 /// 1. Wrap a `NotFound` `io::Error` in a context.
-/// 2. Expect `source()` to display as the `io::Error`.
+/// 2. Expect `source()` to be the wrapped `io::Error` itself.
 /// 3. Expect `find_source::<io::Error>()` to return kind `NotFound`.
 #[test]
 fn source_is_wrapped_error_and_downcasts() {
@@ -46,7 +46,7 @@ fn source_is_wrapped_error_and_downcasts() {
     let source = error.source().unwrap();
     let found = error.find_source::<io::Error>().unwrap();
 
-    assert_eq!(source.to_string(), error.error.to_string());
+    assert!(core::ptr::addr_eq(source, &error.error));
     assert_eq!(found.kind(), io::ErrorKind::NotFound);
 }
 
