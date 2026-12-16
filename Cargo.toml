@@ -15,6 +15,7 @@ include = ["src/**/*.rs", "README.md", "CHANGELOG.md", "LICENSE*"]
 
 [package.metadata.docs.rs]
 all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
 
 [workspace]
 members = [".", "tests/e2e"]
