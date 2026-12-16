@@ -36,18 +36,40 @@ fn miette_help_forwards() {
     assert_eq!(help.as_deref(), Some(HELP));
 }
 
-/// 1. Build a group with two leaves and a nested group with one leaf.
+/// Test error with a given message.
+#[derive(Debug)]
+struct Leaf(&'static str);
+
+impl fmt::Display for Leaf {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.0)
+    }
+}
+
+impl core::error::Error for Leaf {}
+
+impl Diagnostic for Leaf {}
+
+/// 1. Build a group with two leaves and a nested group with one leaf, all with distinct messages.
 /// 2. Expect `related()` to yield one item per leaf.
+/// 3. Expect `related()` messages to equal `leaves()` messages in order.
 #[test]
 fn miette_related_lists_leaves() {
     let mut nested = ManyErrors::default();
-    nested.push(Helpful);
-    let mut errors = ManyErrors::<Helpful, &str>::default();
-    errors.push(Helpful);
-    errors.push(Helpful);
+    nested.push(Leaf("c"));
+    let mut errors = ManyErrors::<Leaf, &str>::default();
+    errors.push(Leaf("a"));
+    errors.push(Leaf("b"));
     errors.push_group("nested", nested);
 
-    let related = errors.related().map(Iterator::count);
+    let related: Vec<String> = errors
+        .related()
+        .into_iter()
+        .flatten()
+        .map(|diagnostic| diagnostic.to_string())
+        .collect();
+    let leaves: Vec<String> = errors.leaves().map(ToString::to_string).collect();
 
-    assert_eq!(related, Some(errors.len()));
+    assert_eq!(related.len(), errors.len());
+    assert_eq!(related, leaves);
 }
