@@ -121,7 +121,7 @@ Read these first: the compiler does not flag them.
 | `a + (c, r)`, `a += (c, r)` | removed; `a.check(r.with_context(c));` |
 | `a + opt`, `a += opt` (`Add<Option<I>>`, `AddAssign<Option<I>>`) | removed; `if let Some(e) = opt { a.push(e) }` |
 | `FromIterator` and `Extend` of `(C, E)`, `(C, Result)`, `WithContext`, `Node`, `ControlFlow` | `FromIterator<E>` and `Extend<E>`; `collect_all` and `partition_results` for `Result`s |
-| `From<(C, Result<T, E>)> for ManyErrors` | removed; `pairs.map(\|(c, r)\| r.with_context(c)).collect_all()` or `.partition_results()` |
+| `From<(C, Result<T, E>)> for ManyErrors` | removed; `pairs.into_iter().map(\|(c, r)\| r.with_context(c)).collect_all::<Vec<_>>()` or `.partition_results()` |
 | `Node<C, E, GC, F, GF>`, `Leaf(WithContext)`, `Group(Subgroup)` | `Node<E, L>`, `Leaf(E)`, `Group(L, ManyErrors<E, L>)` |
 | `Node::{is_leaf, as_leaf, as_group}`, `From` impls into `Node` | removed; `match` on `Node::Leaf(e)` and `Node::Group(label, errors)` |
 | `Display` and `Error` for `Node` and `Subgroup` | removed; `match` on `Node` and render the leaf, or iterate `leaves()` |

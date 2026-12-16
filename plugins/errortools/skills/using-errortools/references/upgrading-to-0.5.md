@@ -34,7 +34,7 @@ The model change: values no longer carry a strategy. Wrappers lost their `F` par
 | `a + b` | `b.into_iter().for_each(\|node\| a.push_node(node))` (flat merge); `a.push_group(label, b)` to keep a label |
 | `a += (c, r)` | `a.check(r.with_context(c));` |
 | `Add<Option<I>>` (`a + opt`) | `if let Some(e) = opt { a.push(e) }` |
-| `From<(C, Result<T, E>)>` / collecting `(c, result)` pairs into `ManyErrors` | `pairs.map(\|(c, r)\| r.with_context(c)).collect_all()` or `.partition_results()` |
+| `From<(C, Result<T, E>)>` / collecting `(c, result)` pairs into `ManyErrors` | `pairs.into_iter().map(\|(c, r)\| r.with_context(c)).collect_all::<Vec<_>>()` or `.partition_results()` |
 | `Subgroup` | `Node::Group(label, errors)` |
 | `sub.into_group(l)` | `let mut g = ManyErrors::default(); g.push_group(l, sub);` |
 | `Node::is_leaf`, `as_leaf`, `as_group` | removed; `match` on `Node::Leaf(e)` / `Node::Group(label, errors)` |
