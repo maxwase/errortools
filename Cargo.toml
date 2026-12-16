@@ -37,6 +37,21 @@ sysexits = "0.13"
 thiserror = "2"
 trybuild = "1"
 
+[[example]]
+name = "cli"
+required-features = ["std"]
+
+[[example]]
+name = "library"
+required-features = ["std"]
+
+[[example]]
+name = "service"
+required-features = ["std", "json"]
+
+[[example]]
+name = "custom_strategy"
+
 [features]
 default = ["std"]
 
