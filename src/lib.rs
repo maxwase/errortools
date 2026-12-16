@@ -10,6 +10,8 @@ mod context;
 #[cfg(feature = "alloc")]
 mod detached;
 mod ext;
+#[cfg(feature = "miette7")]
+mod integrations;
 #[cfg(feature = "alloc")]
 mod many;
 #[cfg(feature = "serde")]

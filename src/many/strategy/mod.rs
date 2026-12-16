@@ -33,6 +33,8 @@ fn count(count: usize) -> impl Display {
 }
 
 /// Displays `label` followed by `sep`, or nothing when `label` writes nothing.
+///
+/// Runs `label`'s `Display` twice: once to probe for emptiness, once to write.
 fn labelled<'a, L: Display + ?Sized>(label: &'a L, sep: &'a str) -> impl Display + use<'a, L> {
     fmt::from_fn(move |f| {
         if writes_nothing(label) {
