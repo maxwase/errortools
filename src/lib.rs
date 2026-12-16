@@ -9,9 +9,13 @@ mod compose;
 mod context;
 #[cfg(feature = "alloc")]
 mod detached;
+#[cfg(feature = "std")]
+pub mod exit;
 mod ext;
 #[cfg(feature = "miette7")]
 mod integrations;
+#[cfg(feature = "std")]
+mod main_result;
 #[cfg(feature = "alloc")]
 mod many;
 #[cfg(feature = "serde")]
@@ -29,6 +33,8 @@ pub use context::{Located, ResultExt, WithContext};
 #[cfg(feature = "alloc")]
 pub use detached::Detached;
 pub use ext::ErrorExt;
+#[cfg(feature = "std")]
+pub use main_result::{MainError, MainResult, WithSuggestion};
 #[cfg(feature = "alloc")]
 pub use many::{Bullets, Joined, List, Tree};
 #[cfg(feature = "alloc")]

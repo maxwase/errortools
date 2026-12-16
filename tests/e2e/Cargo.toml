@@ -6,6 +6,8 @@ publish = false
 
 [dependencies]
 errortools = { path = "../.." }
+sysexits = "0.13"
+thiserror = "2"
 
 [dev-dependencies]
-snapbox = "0.6"
+snapbox = { version = "0.6", features = ["cmd"] }
