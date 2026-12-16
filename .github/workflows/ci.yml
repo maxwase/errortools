@@ -132,7 +132,7 @@ jobs:
           while read -r name code features; do
             echo "::group::$name"
             status=0
-            cargo run --example "$name" $features || status=$?
+            cargo run --example "$name" $features </dev/null || status=$?
             echo "::endgroup::"
             if [ "$status" -ne "$code" ]; then
               echo "example $name exited with $status, expected $code" >&2
@@ -167,10 +167,12 @@ jobs:
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: "1.100"
-      - uses: dtolnay/rust-toolchain@nightly
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: nightly-2026-12-15
       - uses: Swatinem/rust-cache@v2.9.1
         with:
           key: public-api
       - run: cargo install --locked cargo-public-api@0.53.0
-      - run: cargo public-api --simplified --all-features > public-api.txt
+      - run: cargo +nightly-2026-12-15 public-api --simplified --all-features > public-api.txt
       - run: git diff --exit-code public-api.txt
