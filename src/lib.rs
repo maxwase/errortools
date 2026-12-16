@@ -7,6 +7,8 @@ extern crate alloc;
 
 mod compose;
 mod context;
+#[cfg(feature = "alloc")]
+mod detached;
 mod ext;
 #[cfg(feature = "miette7")]
 mod integrations;
@@ -24,6 +26,8 @@ pub use compose::{
 #[cfg(feature = "std")]
 pub use context::{DisplayPath, WithPath};
 pub use context::{Located, ResultExt, WithContext};
+#[cfg(feature = "alloc")]
+pub use detached::Detached;
 pub use ext::ErrorExt;
 #[cfg(feature = "alloc")]
 pub use many::{Bullets, Joined, List, Tree};
