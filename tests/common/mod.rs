@@ -53,3 +53,64 @@ pub fn chain_fixtures() -> Vec<(&'static str, Msg)> {
         ("unicode", msg(&["δ — 日本", "root"])),
     ]
 }
+
+/// Builds a collection from `leaves` and `groups`, leaves first.
+#[cfg(feature = "alloc")]
+fn many(
+    leaves: impl IntoIterator<Item = Msg>,
+    groups: impl IntoIterator<Item = (&'static str, errortools::ManyErrors<Msg, &'static str>)>,
+) -> errortools::ManyErrors<Msg, &'static str> {
+    let mut errors: errortools::ManyErrors<Msg, &'static str> = leaves.into_iter().collect();
+    groups
+        .into_iter()
+        .for_each(|(label, group)| errors.push_group(label, group));
+    errors
+}
+
+/// Named `ManyErrors` fixtures covering nesting, single-child groups and line breaks.
+#[cfg(feature = "alloc")]
+pub fn many_fixtures() -> Vec<(&'static str, errortools::ManyErrors<Msg, &'static str>)> {
+    let mut nested_groups = many(
+        [],
+        [(
+            "us-east-1",
+            many(
+                [
+                    msg(&["i-0a1", "connection timed out"]),
+                    msg(&["i-0b2", "connection refused"]),
+                ],
+                [],
+            ),
+        )],
+    );
+    nested_groups.push(msg(&["eu-west-1", "quota exceeded"]));
+
+    let mut level_two = many(
+        [msg(&["b1"])],
+        [("c", many([msg(&["c1"]), msg(&["c2"])], []))],
+    );
+    level_two.push(msg(&["b2"]));
+    let mut deep_nested = many([], [("a", many([msg(&["a1"])], [("b", level_two)]))]);
+    deep_nested.push(msg(&["z"]));
+
+    vec![
+        ("empty", many([], [])),
+        ("one_leaf", many([msg(&["disk full"])], [])),
+        ("two_leaves", many([msg(&["first"]), msg(&["second"])], [])),
+        ("leaf_with_chain", many([msg(&["a.toml", "disk full"])], [])),
+        ("nested_groups", nested_groups),
+        ("deep_nested", deep_nested),
+        (
+            "single_child_group",
+            many([], [("config", many([msg(&["missing key"])], []))]),
+        ),
+        (
+            "multiline_leaf",
+            many([msg(&["line1\n\nline3", "cause"]), msg(&["after"])], []),
+        ),
+        (
+            "crlf_leaf",
+            many([msg(&["first\r\nsecond"]), msg(&["other"])], []),
+        ),
+    ]
+}

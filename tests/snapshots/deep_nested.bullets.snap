@@ -1,0 +1,14 @@
+---
+source: tests/golden.rs
+expression: rendered
+---
+6 errors:
+  • a (5 errors):
+    • a1
+    • b (4 errors):
+      • b1
+      • c (2 errors):
+        • c1
+        • c2
+      • b2
+  • z
