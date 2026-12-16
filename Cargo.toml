@@ -22,8 +22,8 @@ members = [".", "tests/e2e"]
 [dependencies]
 derive-where = "1.7"
 miette = { version = "7", optional = true }
-serde = { version = "1", optional = true }
-serde_json = { version = "1", optional = true }
+serde = { version = "1", optional = true, default-features = false }
+serde_json = { version = "1", optional = true, default-features = false, features = ["alloc"] }
 supports-unicode = { version = "3", optional = true }
 thiserror = { version = "2", default-features = false }
 
@@ -40,7 +40,7 @@ trybuild = "1"
 [features]
 default = ["std"]
 
-std = ["alloc", "thiserror/std", "dep:supports-unicode"]
+std = ["alloc", "thiserror/std", "dep:supports-unicode", "serde?/std", "serde_json?/std"]
 alloc = []
 serde = ["dep:serde"]
 json = ["serde", "alloc", "dep:serde_json"]

@@ -82,8 +82,10 @@ proptest! {
     #[test]
     fn law_json_roundtrips(chain in chains()) {
         let rendered = owned(&chain).formatted::<errortools::Json>().to_string();
-        let parsed = serde_json::from_str::<serde_json::Value>(&rendered).unwrap();
-        let (top, rest) = chain.split_first().unwrap();
+        let parsed = serde_json::from_str::<serde_json::Value>(&rendered)?;
+        let Some((top, rest)) = chain.split_first() else {
+            return Err(TestCaseError::fail("empty chain"));
+        };
 
         prop_assert_eq!(&parsed["error"], &serde_json::json!(top), "{}", rendered);
         prop_assert_eq!(&parsed["error.sources"], &serde_json::json!(rest), "{}", rendered);

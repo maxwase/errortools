@@ -18,13 +18,10 @@ pub(crate) struct SerializeChain<'a, E: ?Sized>(pub(crate) &'a E);
 impl<E: Error + ?Sized> Serialize for SerializeChain<'_, E> {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         let error = self.0;
-        let mut messages = walk(&error);
         let mut map = serializer.serialize_map(Some(2))?;
 
-        if let Some(top) = messages.next() {
-            map.serialize_entry(ERROR_KEY, &Message(top))?;
-        }
-        map.serialize_entry(SOURCES_KEY, &Sources(messages))?;
+        map.serialize_entry(ERROR_KEY, &Message(error))?;
+        map.serialize_entry(SOURCES_KEY, &Sources(walk(&error).skip(1)))?;
 
         map.end()
     }
