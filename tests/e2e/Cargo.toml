@@ -1,0 +1,11 @@
+[package]
+name = "errortools-e2e"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+errortools = { path = "../.." }
+
+[dev-dependencies]
+snapbox = "0.6"

@@ -1,0 +1,1 @@
+//! Compile-fail UI tests.

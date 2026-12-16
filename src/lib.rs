@@ -1,8 +1,4 @@
-#![cfg_attr(feature = "std", doc = include_str!("../README.md"))]
-#![cfg_attr(
-    not(feature = "std"),
-    doc = "Quality of life utilities for error handling in Rust."
-)]
+//! Quality of life utilities for error handling in Rust.
 #![cfg_attr(not(any(feature = "std", test)), no_std)]
 #![warn(missing_docs)]
 
@@ -15,40 +11,15 @@ use derive_where::derive_where;
 
 mod chain;
 mod connectors;
-#[cfg(feature = "alloc")]
-mod detached;
 pub mod indent;
-mod main_result;
-#[cfg(feature = "alloc")]
-pub mod many_errors;
 mod oneline;
-#[cfg(feature = "std")]
-mod path_display;
 pub mod separator;
-mod suggestion;
 mod tuple;
-pub mod with_context;
 
 pub use chain::Chain;
 pub use connectors::{Ascii, Connectors, TreeConnectors, Unicode};
-#[cfg(feature = "alloc")]
-pub use detached::Detached;
-pub use main_result::{
-    DisplaySwapDebug, MainError, MainResult, MainResultWithSuggestion, WithSuggestion,
-};
-#[cfg(feature = "alloc")]
-pub use many_errors::{
-    Bullets, ErrorSet, Joined, List, ManyErrors, Node, Subgroup, Tree,
-    strategy::{ErrorCount, LeafChain},
-};
 pub use oneline::OneLine;
-#[cfg(feature = "std")]
-pub use path_display::DisplayPath;
 pub use separator::{ColonChar, ColonSpace, Empty, Lit, NewLine, Space, Then};
-pub use suggestion::{Suggest, Suggestion};
-pub use with_context::{ContextField, ErrorField, ResultExt, WithContext};
-#[cfg(feature = "std")]
-pub use with_context::{ContextPath, WithPath};
 
 /// A static strategy for formatting a value to a [`fmt::Formatter`].
 ///
@@ -157,15 +128,6 @@ pub trait FormatError {
         self.formatted::<Chain>()
     }
 
-    /// Renders the error's [`Suggestion`] hint. Only the top-level error is
-    /// printed; the source chain is not walked.
-    fn suggestion(&self) -> FormattedRef<'_, Self, Suggestion>
-    where
-        Self: Suggest,
-    {
-        self.formatted::<Suggestion>()
-    }
-
     /// Formats the error using a custom [`Format`] strategy.
     ///
     /// Available on any [`Error`] via the blanket impl. Types that should
@@ -174,19 +136,6 @@ pub trait FormatError {
     /// see `ManyErrors::formatted` (requires the `alloc` feature).
     fn formatted<F>(&self) -> FormattedRef<'_, Self, F> {
         FormattedRef::new(self)
-    }
-
-    /// Snapshots the error and its source chain into an owned [`Detached`].
-    ///
-    /// The snapshot keeps only the `Display` text of each level, so it is
-    /// `Send + Sync + 'static + Clone` and renders through any strategy
-    /// exactly like the original.
-    #[cfg(feature = "alloc")]
-    fn detach(&self) -> Detached
-    where
-        Self: Error,
-    {
-        Detached::snapshot(self)
     }
 }
 
@@ -286,6 +235,3 @@ impl<E: fmt::Debug + ?Sized, F: fmt::Debug + Default> fmt::Debug for FormattedRe
             .finish()
     }
 }
-
-#[cfg(test)]
-pub(crate) mod tests;

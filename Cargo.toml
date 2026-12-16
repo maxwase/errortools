@@ -1,8 +1,9 @@
 [package]
 name = "errortools"
 authors = ["Max Wase <max.vvase@gmail.com>"]
-version = "0.4.0"
+version = "0.5.0"
 edition = "2024"
+rust-version = "1.100"
 description = "Quality of life utilities for error handling in Rust."
 repository = "https://github.com/maxwase/errortools"
 documentation = "https://docs.rs/errortools"
@@ -10,26 +11,38 @@ license = "MIT"
 readme = "README.md"
 keywords = ["error", "main", "thiserror", "format", "chain"]
 categories = ["rust-patterns", "command-line-interface", "no-std"]
-include = ["src/**/*.rs", "examples/**/*.rs", "README.md", "CHANGELOG.md", "LICENSE*"]
+include = ["src/**/*.rs", "README.md", "CHANGELOG.md", "LICENSE*"]
+
+[package.metadata.docs.rs]
+all-features = true
+
+[workspace]
+members = [".", "tests/e2e"]
 
 [dependencies]
-derive-where = "1.6.1"
+derive-where = "1.7"
+indenter = "0.3"
+miette = { version = "7", optional = true }
+serde = { version = "1", optional = true }
+serde_json = { version = "1", optional = true }
+supports-unicode = { version = "3", optional = true }
+thiserror = { version = "2", default-features = false }
 
 [dev-dependencies]
-itertools = "0.15"
-pretty_assertions = "1.4.1"
+insta = "1"
+proptest = "1"
+serde_json = "1"
+snapbox = "0.6"
+static_assertions = "1"
+sysexits = "0.13"
 thiserror = "2"
+trybuild = "1"
 
 [features]
 default = ["std"]
 
-std = ["alloc"]
+std = ["alloc", "thiserror/std", "dep:supports-unicode"]
 alloc = []
-
-[[example]]
-name = "with_context"
-required-features = ["std"]
-
-[[example]]
-name = "many_errors"
-required-features = ["std"]
+serde = ["dep:serde"]
+json = ["serde", "alloc", "dep:serde_json"]
+miette7 = ["std", "dep:miette"]
