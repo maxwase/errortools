@@ -16,8 +16,9 @@ jobs:
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v6
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@master
         with:
+          toolchain: "1.100"
           components: rustfmt
       - run: cargo fmt --all --check
 
@@ -28,7 +29,9 @@ jobs:
       RUSTDOCFLAGS: -D warnings
     steps:
       - uses: actions/checkout@v6
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.100"
       - uses: Swatinem/rust-cache@v2.9.1
         with:
           key: doc
@@ -46,8 +49,9 @@ jobs:
           - --no-default-features
     steps:
       - uses: actions/checkout@v6
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@master
         with:
+          toolchain: "1.100"
           components: clippy
       - uses: Swatinem/rust-cache@v2.9.1
         with:
@@ -56,3 +60,117 @@ jobs:
         run: cargo clippy --all-targets ${{ matrix.features }} -- -D warnings
       - name: cargo test
         run: cargo test ${{ matrix.features }}
+
+  rust-version:
+    name: rust-version 1.100 (${{ matrix.features }})
+    runs-on: ubuntu-24.04-arm
+    strategy:
+      fail-fast: false
+      matrix:
+        features:
+          - ""
+          - --no-default-features --features alloc
+          - --no-default-features
+          - --all-features
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.100"
+      - uses: Swatinem/rust-cache@v2.9.1
+        with:
+          key: rust-version ${{ matrix.features }}
+      - run: cargo check ${{ matrix.features }}
+
+  no_std:
+    name: no_std (${{ matrix.features }})
+    runs-on: ubuntu-24.04-arm
+    strategy:
+      fail-fast: false
+      matrix:
+        features:
+          - --no-default-features
+          - --no-default-features --features alloc
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.100"
+          targets: thumbv7em-none-eabihf
+      - uses: Swatinem/rust-cache@v2.9.1
+        with:
+          key: no_std ${{ matrix.features }}
+      - run: cargo build --target thumbv7em-none-eabihf ${{ matrix.features }}
+
+  e2e:
+    name: e2e
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.100"
+      - uses: Swatinem/rust-cache@v2.9.1
+        with:
+          key: e2e
+      - run: cargo test -p errortools-e2e
+
+  examples:
+    name: examples
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.100"
+      - uses: Swatinem/rust-cache@v2.9.1
+        with:
+          key: examples
+      - name: cargo run --example
+        # Each line: example name, the exit code it must return, its features.
+        run: |
+          while read -r name code features; do
+            echo "::group::$name"
+            status=0
+            cargo run --example "$name" $features || status=$?
+            echo "::endgroup::"
+            if [ "$status" -ne "$code" ]; then
+              echo "example $name exited with $status, expected $code" >&2
+              exit 1
+            fi
+          done <<'EOF'
+          cli 78
+          library 0
+          service 0 --features json
+          custom_strategy 0
+          EOF
+
+  trybuild:
+    name: trybuild
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v6
+      # The `.stderr` files are pinned to this toolchain and the default features.
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.100"
+      - uses: Swatinem/rust-cache@v2.9.1
+        with:
+          key: trybuild
+      - run: cargo test --test ui
+
+  public-api:
+    name: public-api
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.100"
+      - uses: dtolnay/rust-toolchain@nightly
+      - uses: Swatinem/rust-cache@v2.9.1
+        with:
+          key: public-api
+      - run: cargo install --locked cargo-public-api@0.53.0
+      - run: cargo public-api --simplified --all-features > public-api.txt
+      - run: git diff --exit-code public-api.txt
