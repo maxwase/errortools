@@ -241,7 +241,7 @@ fn multi_line_label_aligns_or_escapes() {
 
 /// 1. Push ten leaves, then a leaf `"l1\nl2"`.
 /// 2. Render with `List`.
-/// 3. Expect `l2` under the text after `11. `.
+/// 3. Expect the whole rendering, with `l2` under the text after `11. `.
 #[test]
 fn list_aligns_after_wide_marker() {
     let mut errors = flat(&["k"; 10]);
@@ -249,9 +249,9 @@ fn list_aligns_after_wide_marker() {
 
     let rendered = errors.formatted::<List>().to_string();
 
-    assert!(
-        rendered.ends_with("\n10. k\n11. l1\n    l2"),
-        "{rendered:?}"
+    assert_eq!(
+        rendered,
+        "11 errors:\n1. k\n2. k\n3. k\n4. k\n5. k\n6. k\n7. k\n8. k\n9. k\n10. k\n11. l1\n    l2"
     );
 }
 
