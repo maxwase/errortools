@@ -8,23 +8,23 @@ The model change: values no longer carry a strategy. Wrappers lost their `F` par
 
 | 0.4 | 0.5 |
 |---|---|
-| the 0.4 extension trait with `one_line()` / `chain()` / `formatted()` | `use errortools::ErrorExt` (same `one_line`, `chain`, `formatted`; adds `pretty`, `root_cause`, `find_source`, `contains`) |
-| the 0.4 borrowed wrapper type returned by those methods, in a signature | `impl Display + '_`, or own the value with `Formatted<E, F>` |
+| `use errortools::FormatError` | `use errortools::ErrorExt` (same `one_line`, `chain`, `formatted`; adds `pretty`, `root_cause`, `find_source`, `contains`) |
+| `FormattedRef<'_, E, F>` in a signature | `impl Display + '_`, or own the value with `Formatted<E, F>` |
 | `e.suggestion()` | `e.formatted::<Suggestion>()` |
 | `MainResult<E>`, `MainResult<E, F, T>` | `MainResult<(), E>`, `MainResult<T, E, F>` (success type first) |
 | `MainResultWithSuggestion<E>` | `MainResult<(), E, WithSuggestion>` |
 | `WithSuggestion<F, Sep>` | `WithSuggestion<F, S>` (unchanged shape) |
-| `ResultExt::context(c)` | `.with_context(c)` |
-| `ResultExt::with_context(\|\| c)` (closure) | `.with_context_lazy(\|\| c)` |
-| `ResultExt::context(path)` into `WithPath` | `.with_path(path)` |
+| `.context(c)` | `.with_context(c)` |
+| `.with_context(\|\| c)` (closure) | `.with_context_lazy(\|\| c)` |
+| `.context(path)` into `WithPath` | `.with_path(path)` |
 | `WithContext<C, E, F>` | `WithContext<C, E>` |
 | `WithPath<C, E>` (= `WithContext<C, E, PathColon>`) | `WithPath<P, E>` (= `WithContext<DisplayPath<P>, E>`) |
-| `w.with_format::<F>()`, the pair strategies (`PathColon` and friends), `ErrorField`, `ContextPath` | removed; pick the layout at the print site |
-| the `Lit` char-literal separator, `ColonChar` | `impl Sep for X { const SEP: &'static str = "->"; }` |
+| `w.with_format::<F>()`, `Colon`, `PathColon`, `ContextField`, `ErrorField`, `ContextPath` | removed; pick the layout at the print site |
+| `Lit<'-', '>'>`, `ColonChar` | `impl Sep for X { const SEP: &'static str = "->"; }` |
 | `Connectors`, `TreeConnectors` | `Glyphs` returning a `&'static GlyphSet` |
 | `Tree<G, false>` (no header) | removed; the header is always written |
 | `ManyErrors<C, E, GC, F, GF>` | `ManyErrors<E, L = !>` with leaves `WithContext<C, E>` |
-| the 0.4 no-context alias for `ManyErrors` | `ManyErrors<E>` |
+| `ErrorSet<E>` | `ManyErrors<E>` |
 | `push(c, e)` | `push(WithContext::new(c, e))` |
 | `push_error(e)` | `push(e)` |
 | `push_result(c, r)` | `check(r.with_context(c))` |
@@ -33,7 +33,7 @@ The model change: values no longer carry a strategy. Wrappers lost their `F` par
 | `.err()` | `(!errors.is_empty()).then_some(errors)` or `into_result(())` |
 | `a + b`, `a += (c, r)` | removed; push into one aggregate, `a.push_group(label, b)`, or `a.check(r.with_context(c))` |
 | `map_err(f)`, `map_context(f)` | `map(f)`, `map_labels(f)` |
-| the 0.4 method that switched leaf and label strategies | removed; pick the shape at the print site |
+| `with_formats::<F, GF>()` | removed; pick the shape at the print site |
 | `errs.tree()`, `errs.chain()` | `errs.formatted::<Tree>()` |
 | `errs.list()`, `errs.bullets()` | `errs.formatted::<List>()`, `errs.formatted::<Bullets>()` |
 | `errs.one_line()` | `errs.to_string()` or `errs.formatted::<Joined>()` |
@@ -54,6 +54,6 @@ The model change: values no longer carry a strategy. Wrappers lost their `F` par
 ## Simplifications to apply while there
 
 - `.map_err(|e| WithPath::new(path, e))` becomes `.with_path(path)`, with `?` alone when the target variant is `#[from]`.
-- Remove explicit pair-format annotations (a third `WithContext` type argument) and `type annotations needed` workarounds; nothing is inferred any more.
+- Remove explicit pair-format annotations (`WithContext::<_, _, Colon>`) and `type annotations needed` workarounds; nothing is inferred any more.
 - Replace hand-rolled `match` loops that pick an exit code with `impl Exit`.
 - Replace partition-then-check loops over results with `collect_all` or `partition_results`.
