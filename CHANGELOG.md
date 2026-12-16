@@ -5,8 +5,6 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
-
 ## [0.5.0] - Unreleased
 
 0.5 is a rewrite. The strategy now lives only in types you name where you render (`MainResult<T, E, Chain>`, `error.formatted::<Json>()`), never in the values you build. The upgrade table below maps every public 0.4 item.
@@ -110,7 +108,7 @@ Read these first: the compiler does not flag them.
 | `err()` | `(!errors.is_empty()).then_some(errors)`, or `into_result(())` |
 | `map_err(f)` (maps the error inside each leaf) | `map(\|e\| WithContext::new(e.context, f(e.error)))`; `map(f)` maps whole leaves |
 | `map_context(f)` (maps each leaf context) | `map(\|e\| WithContext::new(f(e.context), e.error))`; `map_labels(f)` maps group labels, which 0.4 could not map |
-| `ManyErrors::collect_results(pairs)` | `pairs.map(\|(c, r)\| r.with_context(c)).collect_all()` |
+| `ManyErrors::collect_results(pairs)` | `pairs.into_iter().map(\|(c, r)\| r.with_context(c)).collect_all::<Vec<_>>()` |
 | `with_formats::<F, GF>()` | removed |
 | `tree()`, `chain()` | `formatted::<Tree>()` |
 | `list()` | `formatted::<List>()` |
@@ -147,7 +145,7 @@ Read these first: the compiler does not flag them.
 | `WithPath<C, E>` | `WithPath<P, E>`; build it with `result.with_path(path)` |
 | `ContextField`, `ErrorField`, `ContextPath` | removed |
 | `Colon`, `PathColon` | removed; `WithContext` and `WithPath` always render as `context: error` in `OneLine` |
-| `ResultExt::context(c)` | `ResultExt::with_context(c)` |
+| `ResultExt::context(c)` | `ResultExt::with_context(c)`. 0.5 needs `E: Error` and `C: Display`, so `Result<_, String>` no longer works. |
 | `ResultExt::with_context(\|\| c)` | `ResultExt::with_context_lazy(\|\| c)` |
 
 ## [0.4.0] - 2026-11-13
@@ -298,7 +296,6 @@ Read these first: the compiler does not flag them.
 - `DisplaySwapDebug<E>` wrapper that swaps `Debug`/`Display`.
 - `no_std` support via `default-features = false`.
 
-[Unreleased]: https://github.com/maxwase/errortools/compare/v0.5.0...HEAD
 [0.5.0]: https://github.com/maxwase/errortools/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/maxwase/errortools/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/maxwase/errortools/compare/v0.3.0...v0.3.1

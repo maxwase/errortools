@@ -14,7 +14,7 @@ The model change: values no longer carry a strategy. Wrappers lost their `F` par
 | `MainResult<E>`, `MainResult<E, F, T>` | `MainResult<(), E>`, `MainResult<T, E, F>` (success type first) |
 | `MainResultWithSuggestion<E>` | `MainResult<(), E, WithSuggestion>` |
 | `WithSuggestion<F, Sep>` | `WithSuggestion<F, S>` (unchanged shape) |
-| `.context(c)` | `.with_context(c)` |
+| `.context(c)` | `.with_context(c)`. 0.5 needs `E: Error` and `C: Display`, so `Result<_, String>` no longer works. |
 | `.with_context(\|\| c)` (closure) | `.with_context_lazy(\|\| c)` |
 | `.context(path)` into `WithPath` | `.with_path(path)` |
 | `WithContext<C, E, F>` | `WithContext<C, E>` |
@@ -29,7 +29,7 @@ The model change: values no longer carry a strategy. Wrappers lost their `F` par
 | `push_error(e)` | `push(e)` |
 | `push_result(c, r)` | `check(r.with_context(c))` |
 | `push_some(c, opt)` | `if let Some(e) = opt { errors.push(WithContext::new(c, e)) }` |
-| `ManyErrors::collect_results(pairs)` | `iter.map(\|(c, r)\| r.with_context(c)).collect_all()` (`ResultIteratorExt`) |
+| `ManyErrors::collect_results(pairs)` | `pairs.into_iter().map(\|(c, r)\| r.with_context(c)).collect_all::<Vec<_>>()` (`ResultIteratorExt`) |
 | `.err()` | `(!errors.is_empty()).then_some(errors)` or `into_result(())` |
 | `a + b` | `b.into_iter().for_each(\|node\| a.push_node(node))` (flat merge); `a.push_group(label, b)` to keep a label |
 | `a += (c, r)` | `a.check(r.with_context(c));` |

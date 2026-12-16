@@ -25,6 +25,13 @@ The code blocks below are the [`examples/`](https://github.com/maxwase/errortool
 
 A command-line tool wants a readable error and a meaningful exit code. Return `ExitResult` from `main`, pick the layout with the third type parameter, and implement `Exit` for your error. The crate defines no exit code constants; this example takes them from the `sysexits` crate. `with_path` attaches the file path to the I/O error, and `?` converts it into `CliError` through `#[from]`.
 
+```toml
+[dependencies]
+errortools = "0.5"
+sysexits = "0.13"
+thiserror = "2"
+```
+
 <!-- example: cli -->
 ```rust
 use std::{fs, io, path::Path};
@@ -69,9 +76,19 @@ Error: cannot load config
 
 Without exit codes, use `MainResult<T, E, F>`: it prints the same way and exits with code 1. `ExitError` exits the process when it is dropped on the main thread after it was rendered. To log an `ExitError` and keep running, log `error.inner()` instead.
 
+`E` must implement `Error`, and std's `Box<dyn Error>` does not, so `MainResult<(), Box<dyn Error + Send + Sync>>` does not compile. Use a typed error, or return `MainResult<(), Detached>` and convert the box with `.map_err(|e| e.detach())?`.
+
+The layout is fixed by the type. To choose it at runtime (for example with a `--json` flag), render with `formatted::<F>()` yourself and return `ExitCode`.
+
 ## Library: a typed error enum with paths
 
 A library returns a typed error so that callers can match on it. Wrap each source in `WithPath` (or `WithContext`) and lift it into your enum with `#[from]`. Every level of the chain then has one job: your variant says what failed, the path says where, and the source says why.
+
+```toml
+[dependencies]
+errortools = "0.5"
+thiserror = "2"
+```
 
 <!-- example: library -->
 ```rust
@@ -131,6 +148,12 @@ invalid port
 ## Service: collect every error, then log it
 
 A service that validates input should report every problem at once, not only the first one. `ManyErrors` collects errors, nests them in labelled groups, and renders the whole tree. `check` records the error of a `Result` and returns the `Ok` value as an `Option`. `push_group` skips a group with no errors, so valid records leave no trace.
+
+```toml
+[dependencies]
+errortools = { version = "0.5", features = ["json"] }
+thiserror = "2"
+```
 
 <!-- example: service -->
 ```rust
@@ -233,7 +256,19 @@ fn main() {
 {"error":"port","error.sources":["not a port","number too large to fit in target type"]}
 ```
 
-`ManyErrors` has four layouts: `Tree`, `List` (numbered), `Bullets`, and `Joined`. Its `Display` is the `Joined` line, so `one_line()` and `{errors}` both give one line that is safe to put in a log message. For structured logs, `Json` writes one error chain as one line of JSON. `collect_all` and `partition_results` collect an iterator of `Result`s into a `ManyErrors`.
+`ManyErrors` has four layouts: `Tree`, `List` (numbered), `Bullets`, and `Joined`. Its `Display` is the `Joined` line, so `one_line()` and `{errors}` both give one line: line breaks in messages are escaped, other control characters are not. For structured logs, `Json` writes one error chain as one line of JSON. `Json` on a `ManyErrors` (alone or as a source) writes one message, its `Joined` line, so loop over `leaves()` as above, or over `nodes()` to keep the group labels. `collect_all` and `partition_results` collect an iterator of `Result`s into a `ManyErrors`.
+
+The `ManyErrors` layouts do not print `Suggest` hints, and `ManyErrors` does not implement `Suggest`. To show hints, render the tree, then the hint of each leaf that has one:
+
+```rust,ignore
+eprintln!("Error: {}", errors.formatted::<Tree>());
+for leaf in errors.leaves() {
+    let hint = leaf.formatted::<Suggestion>().to_string();
+    if !hint.is_empty() {
+        eprintln!("help: {hint}");
+    }
+}
+```
 
 ### Logging with `tracing`
 
@@ -340,18 +375,25 @@ Strategies compose. A tuple of 2 to 6 strategies writes each one in turn, and `T
 | `OneLine<S = ColonSpace>` | any error | `top: mid: root` on one line |
 | `Chain<G = Unicode>` | any error | an indented ladder, one message per line |
 | `Pretty` | any error | the layout of std `Report::pretty(true)` |
-| `Json` | any error | `{"error":"top","error.sources":["mid","root"]}` |
-| `Suggestion` | `E: Suggest` | the hint only |
+| `Json` | any error | `{"error":"top","error.sources":["mid","root"]}`. A `ManyErrors` renders as one message, its `Joined` line; loop over `leaves()` or `nodes()` for one line per leaf. |
+| `Suggestion` | `E: Suggest` | the hint only. The `ManyErrors` layouts do not print hints. |
 | `Tree<G = Unicode>`, `List`, `Bullets`, `Joined` | `ManyErrors` | a header with the error count, then every leaf |
 
 Render with `error.one_line()`, `error.chain()`, `error.pretty()` or `error.formatted::<F>()` from `ErrorExt`. These borrow the error and work on `dyn Error` too. `Formatted<T, F>` owns the value instead. Every renderer ignores formatter flags such as width and fill.
 
 ## Works with anyhow, eyre and miette
 
-Their report types deref to `dyn Error` (miette: `dyn Diagnostic`), so every `ErrorExt` method works through a deref:
+Their report types deref to `dyn Error` (miette: `dyn Diagnostic`), so the `ErrorExt` methods that work on `dyn Error` work through a deref: `one_line`, `chain`, `pretty`, `formatted`, `detach` and `serialize_chain`.
 
 ```rust,ignore
 eprintln!("{}", (*report).one_line());
+```
+
+`root_cause`, `find_source` and `contains` need a sized error, so they do not work on `dyn Error`. Walk the chain with `sources` instead:
+
+```rust,ignore
+let root = errortools::sources(&*report).last();
+let io_error = errortools::sources(&*report).find_map(|e| e.downcast_ref::<io::Error>());
 ```
 
 The explicit `*` matters for `chain()`: `anyhow::Error` and `eyre::Report` have an inherent `chain()` method that returns an iterator. With the `miette7` feature, `WithContext` and `ManyErrors` implement `miette::Diagnostic`.
@@ -390,7 +432,7 @@ The crate never writes ANSI escape codes.
 | `json` | no | The `Json` strategy. Implies `serde` and `alloc`. |
 | `miette7` | no | `miette::Diagnostic` for `WithContext` and `ManyErrors`. Implies `std`. |
 
-With no features, the crate is `no_std` and keeps the strategies, `ErrorExt`, `WithContext`, `ResultExt` and `Suggest`.
+With no features, the crate is `no_std` and keeps the chain strategies (`OneLine`, `Chain`, `Pretty`, `Suggestion`), `ErrorExt`, `WithContext`, `ResultExt` and `Suggest`. The `ManyErrors` strategies (`Tree`, `List`, `Bullets`, `Joined`) need `alloc`.
 
 The minimum supported Rust version is 1.100.
 
