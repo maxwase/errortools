@@ -3,6 +3,7 @@
 use core::{
     error::Error,
     fmt::{self, Write},
+    iter,
 };
 
 use super::lines::Indented;
@@ -37,15 +38,15 @@ impl<E: Error + ?Sized> Format<E> for Pretty {
             write!(f, "{top}")?;
         }
 
-        let causes = messages;
-        if causes.clone().next().is_none() {
+        let Some(first) = messages.next() else {
             return Ok(());
-        }
+        };
+        let mut rest = messages.peekable();
+        let numbered = rest.peek().is_some();
 
         f.write_str("\n\nCaused by:")?;
-        let numbered = causes.clone().nth(1).is_some();
 
-        for (index, cause) in causes.enumerate() {
+        for (index, cause) in iter::once(first).chain(rest).enumerate() {
             f.write_char('\n')?;
             let mut indented = Indented::new(&mut *f, SOURCE_INDENT);
             if numbered {

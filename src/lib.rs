@@ -9,6 +9,8 @@ mod compose;
 mod ext;
 #[cfg(feature = "alloc")]
 mod many;
+#[cfg(feature = "serde")]
+mod serde;
 mod sources;
 mod strategy;
 
@@ -21,4 +23,6 @@ pub use many::{ManyErrors, Node, ResultIteratorExt};
 pub use sources::sources;
 #[cfg(feature = "std")]
 pub use strategy::Auto;
+#[cfg(feature = "json")]
+pub use strategy::Json;
 pub use strategy::{Ascii, Chain, GlyphSet, Glyphs, OneLine, Pretty, Unicode};

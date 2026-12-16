@@ -12,7 +12,7 @@ use core::{
 
 use derive_where::derive_where;
 
-use super::Format;
+use super::{Format, isolated};
 
 /// [`Format`] strategy that writes nothing.
 ///
@@ -72,7 +72,7 @@ where
             pending: true,
             sep: PhantomData,
         };
-        write!(writer, "{}", fmt::from_fn(|f| R::fmt(value, f)))
+        isolated::<T, R>(value, &mut writer)
     }
 }
 
@@ -93,7 +93,7 @@ impl<T: ?Sized, S: Format<T>> Write for SepFirst<'_, '_, T, S> {
 
         if self.pending {
             self.pending = false;
-            write!(self.inner, "{}", fmt::from_fn(|f| S::fmt(self.value, f)))?;
+            isolated::<T, S>(self.value, self.inner)?;
         }
 
         self.inner.write_str(s)
@@ -105,7 +105,7 @@ macro_rules! impl_tuple_format {
     ($($E:ident),+) => {
         impl<T: ?Sized, $($E: Format<T>),+> Format<T> for ($($E,)+) {
             fn fmt(value: &T, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-                $(write!(f, "{}", fmt::from_fn(|f| $E::fmt(value, f)))?;)+
+                $(isolated::<T, $E>(value, f)?;)+
                 Ok(())
             }
         }

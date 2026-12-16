@@ -16,10 +16,13 @@ use crate::{ColonSpace, Format, Sep, sources::walk};
 /// `\n` and `\r`. Without line breaks, the output matches std `Report`'s
 /// single-line form.
 ///
+/// The "no `\n`" rule covers message text only. A separator the user
+/// picks, such as [`NewLine`](crate::NewLine), is written as is.
+///
 /// ```
 /// use std::io;
 ///
-/// use errortools::{ErrorExt, OneLine, SemicolonSpace};
+/// use errortools::{ErrorExt, NewLine, OneLine, SemicolonSpace};
 ///
 /// #[derive(Debug, thiserror::Error)]
 /// #[error("failed to load\nconfig")]
@@ -30,6 +33,10 @@ use crate::{ColonSpace, Format, Sep, sources::walk};
 /// assert_eq!(
 ///     error.formatted::<OneLine<SemicolonSpace>>().to_string(),
 ///     r"failed to load\nconfig; disk full",
+/// );
+/// assert_eq!(
+///     error.formatted::<OneLine<NewLine>>().to_string(),
+///     "failed to load\\nconfig\ndisk full",
 /// );
 /// ```
 #[derive_where(Clone, Copy, PartialEq, Eq, Hash, Default)]

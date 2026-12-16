@@ -129,8 +129,17 @@ impl<T, F> Formatted<T, F> {
 /// Renders through `F` on a fresh formatter, so outer flags are ignored.
 impl<T, F: Format<T>> fmt::Display for Formatted<T, F> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}", fmt::from_fn(|f| F::fmt(&self.0, f)))
+        isolated::<T, F>(&self.0, f)
     }
+}
+
+/// Writes `value` through `F` to `out` on a fresh formatter, so the flags
+/// of any outer formatter are ignored.
+pub(crate) fn isolated<T: ?Sized, F: Format<T>>(
+    value: &T,
+    out: &mut (impl fmt::Write + ?Sized),
+) -> fmt::Result {
+    write!(out, "{}", fmt::from_fn(|f| F::fmt(value, f)))
 }
 
 /// Same output as [`fmt::Display`].
