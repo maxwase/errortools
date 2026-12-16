@@ -14,7 +14,7 @@ The model change: values no longer carry a strategy. Wrappers lost their `F` par
 | `MainResult<E>`, `MainResult<E, F, T>` | `MainResult<(), E>`, `MainResult<T, E, F>` (success type first) |
 | `MainResultWithSuggestion<E>` | `MainResult<(), E, WithSuggestion>` |
 | `WithSuggestion<F, Sep>` | `WithSuggestion<F, S>` (unchanged shape) |
-| `.context(c)` | `.with_context(c)`. 0.5 needs `E: Error` and `C: Display`, so `Result<_, String>` no longer works. |
+| `.context(c)` | `.with_context(c)`. 0.5 needs `E: Error` and `C: Display`, so `Result<_, String>` no longer works. With `anyhow::Context` (or the context traits of eyre or snafu) also in scope, `.with_context(c)` fails with E0034; call `ResultExt::with_context(result, c)` instead. Importing the other trait as `_` does not help. |
 | `.with_context(\|\| c)` (closure) | `.with_context_lazy(\|\| c)` |
 | `.context(path)` into `WithPath` | `.with_path(path)` |
 | `WithContext<C, E, F>` | `WithContext<C, E>` |

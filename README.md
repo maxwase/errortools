@@ -456,3 +456,7 @@ This repo is also a Claude Code plugin marketplace: add it with `maxwase/errorto
 | `structured-error-handling` | Designing error types and source chains, `#[source]` vs `#[from]`, `map_err` conventions. |
 | `using-errortools` | Using `MainResult`, `ErrorExt`, `WithContext`, `ManyErrors` and custom strategies. |
 | `migrating-from-unstructured` | Moving from `anyhow` or scattered `unwrap`/`expect`/`Box<dyn Error>` to structured error types and `MainResult`. |
+
+## Development
+
+Run coverage with `cargo +nightly-2026-12-15 llvm-cov --workspace --all-features --doctests --fail-under-lines 90 --summary-only`. After removing a test target, run `cargo llvm-cov clean` (without `--workspace`) first, because stale test binaries in `target/llvm-cov-target` are otherwise included.

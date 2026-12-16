@@ -184,6 +184,24 @@ jobs:
           key: trybuild
       - run: cargo test --test ui
 
+  coverage:
+    name: coverage
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.100"
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: nightly-2026-12-15
+          components: llvm-tools-preview
+      - uses: Swatinem/rust-cache@v2.9.1
+        with:
+          key: coverage
+      - run: cargo install --locked cargo-llvm-cov --version 0.8.7
+      - run: cargo +nightly-2026-12-15 llvm-cov --workspace --all-features --doctests --fail-under-lines 90 --summary-only
+
   public-api:
     name: public-api
     runs-on: ubuntu-24.04-arm
