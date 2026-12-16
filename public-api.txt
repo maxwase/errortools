@@ -477,8 +477,6 @@ impl<E: core::cmp::Eq, L: core::cmp::Eq> core::cmp::Eq for errortools::ManyError
 impl<E: core::cmp::PartialEq, L: core::cmp::PartialEq> core::cmp::PartialEq for errortools::ManyErrors<E, L>
 pub fn errortools::ManyErrors<E, L>::eq(&self, &Self) -> bool
 impl<E: core::cmp::PartialEq, L: core::cmp::PartialEq> core::marker::StructuralPartialEq for errortools::ManyErrors<E, L>
-impl<E: core::error::Error + miette::protocol::Diagnostic + 'static, L: core::fmt::Display + core::fmt::Debug> miette::protocol::Diagnostic for errortools::ManyErrors<E, L>
-pub fn errortools::ManyErrors<E, L>::related<'a>(&'a self) -> core::option::Option<alloc::boxed::Box<(dyn core::iter::traits::iterator::Iterator<Item = &'a dyn miette::protocol::Diagnostic> + 'a)>>
 impl<E: core::error::Error, L: core::fmt::Display + core::fmt::Debug> core::error::Error for errortools::ManyErrors<E, L>
 impl<E: core::error::Error, L: core::fmt::Display, G: errortools::Glyphs> errortools::Format<errortools::ManyErrors<E, L>> for errortools::Tree<G>
 pub fn errortools::Tree<G>::fmt(&errortools::ManyErrors<E, L>, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
@@ -768,14 +766,6 @@ pub fn errortools::WithContext<C, E>::eq(&self, &Self) -> bool
 impl<C: core::cmp::PartialEq, E: core::cmp::PartialEq> core::marker::StructuralPartialEq for errortools::WithContext<C, E>
 impl<C: core::fmt::Debug, E: core::fmt::Debug> core::fmt::Debug for errortools::WithContext<C, E>
 pub fn errortools::WithContext<C, E>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl<C: core::fmt::Display + core::fmt::Debug, E: miette::protocol::Diagnostic + 'static> miette::protocol::Diagnostic for errortools::WithContext<C, E>
-pub fn errortools::WithContext<C, E>::code<'a>(&'a self) -> core::option::Option<alloc::boxed::Box<(dyn core::fmt::Display + 'a)>>
-pub fn errortools::WithContext<C, E>::help<'a>(&'a self) -> core::option::Option<alloc::boxed::Box<(dyn core::fmt::Display + 'a)>>
-pub fn errortools::WithContext<C, E>::labels(&self) -> core::option::Option<alloc::boxed::Box<(dyn core::iter::traits::iterator::Iterator<Item = miette::protocol::LabeledSpan> + '_)>>
-pub fn errortools::WithContext<C, E>::related<'a>(&'a self) -> core::option::Option<alloc::boxed::Box<(dyn core::iter::traits::iterator::Iterator<Item = &'a dyn miette::protocol::Diagnostic> + 'a)>>
-pub fn errortools::WithContext<C, E>::severity(&self) -> core::option::Option<miette::protocol::Severity>
-pub fn errortools::WithContext<C, E>::source_code(&self) -> core::option::Option<&dyn miette::protocol::SourceCode>
-pub fn errortools::WithContext<C, E>::url<'a>(&'a self) -> core::option::Option<alloc::boxed::Box<(dyn core::fmt::Display + 'a)>>
 impl<C: core::hash::Hash, E: core::hash::Hash> core::hash::Hash for errortools::WithContext<C, E>
 pub fn errortools::WithContext<C, E>::hash<__H: core::hash::Hasher>(&self, &mut __H)
 impl<C, E> core::marker::Forget for errortools::WithContext<C, E>

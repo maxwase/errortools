@@ -29,7 +29,6 @@
 //! | `alloc` | via `std` | `ManyErrors` and its layouts (`Tree`, `List`, `Bullets`, `Joined`), `ResultIteratorExt` and `ResultExt::erase`. |
 //! | `serde` | no | `ErrorExt::serialize_chain`, and `Serialize` and `Deserialize` for `ManyErrors` and `Node` (with `alloc`). |
 //! | `json` | no | The `Json` strategy. Implies `serde` and `alloc`. |
-//! | `miette7` | no | `miette::Diagnostic` for `WithContext` and `ManyErrors`. Implies `std`. |
 //!
 //! With no features, the crate is `no_std` and keeps the chain strategies,
 //! `ErrorExt`, `WithContext`, `ResultExt` and `Suggest`.
@@ -49,8 +48,6 @@ mod context;
 #[cfg(feature = "std")]
 pub mod exit;
 mod ext;
-#[cfg(feature = "miette7")]
-mod integrations;
 #[cfg(feature = "std")]
 mod main_result;
 #[cfg(feature = "alloc")]
