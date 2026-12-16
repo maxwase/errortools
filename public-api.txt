@@ -25,6 +25,10 @@ pub type errortools::exit::ExitResult<T, E, F> = core::result::Result<T, errorto
 pub enum errortools::Node<E, L>
 pub errortools::Node::Group(L, errortools::ManyErrors<E, L>)
 pub errortools::Node::Leaf(E)
+impl<'de, E, L> serde_core::de::Deserialize<'de> for errortools::Node<E, L> where E: serde_core::de::Deserialize<'de>, L: serde_core::de::Deserialize<'de>
+pub fn errortools::Node<E, L>::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl<E, L> serde_core::ser::Serialize for errortools::Node<E, L> where E: serde_core::ser::Serialize, L: serde_core::ser::Serialize
+pub fn errortools::Node<E, L>::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
 impl<E: core::clone::Clone, L: core::clone::Clone> core::clone::Clone for errortools::Node<E, L>
 pub fn errortools::Node<E, L>::clone(&self) -> Self
 impl<E: core::cmp::Eq, L: core::cmp::Eq> core::cmp::Eq for errortools::Node<E, L>
@@ -453,6 +457,8 @@ impl<'a, E, L> core::iter::traits::collect::IntoIterator for &'a errortools::Man
 pub type &'a errortools::ManyErrors<E, L>::IntoIter = core::slice::iter::Iter<'a, errortools::Node<E, L>>
 pub type &'a errortools::ManyErrors<E, L>::Item = &'a errortools::Node<E, L>
 pub fn &'a errortools::ManyErrors<E, L>::into_iter(self) -> Self::IntoIter
+impl<'de, E, L> serde_core::de::Deserialize<'de> for errortools::ManyErrors<E, L> where E: serde_core::de::Deserialize<'de>, L: serde_core::de::Deserialize<'de>
+pub fn errortools::ManyErrors<E, L>::deserialize<D: serde_core::de::Deserializer<'de>>(D) -> core::result::Result<Self, <D as serde_core::de::Deserializer>::Error>
 impl<E, L> core::default::Default for errortools::ManyErrors<E, L>
 pub fn errortools::ManyErrors<E, L>::default() -> Self
 impl<E, L> core::iter::traits::collect::Extend<E> for errortools::ManyErrors<E, L>
@@ -463,6 +469,8 @@ impl<E, L> core::iter::traits::collect::IntoIterator for errortools::ManyErrors<
 pub type errortools::ManyErrors<E, L>::IntoIter = alloc::vec::into_iter::IntoIter<errortools::Node<E, L>>
 pub type errortools::ManyErrors<E, L>::Item = errortools::Node<E, L>
 pub fn errortools::ManyErrors<E, L>::into_iter(self) -> Self::IntoIter
+impl<E, L> serde_core::ser::Serialize for errortools::ManyErrors<E, L> where E: serde_core::ser::Serialize, L: serde_core::ser::Serialize
+pub fn errortools::ManyErrors<E, L>::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
 impl<E: core::clone::Clone, L: core::clone::Clone> core::clone::Clone for errortools::ManyErrors<E, L>
 pub fn errortools::ManyErrors<E, L>::clone(&self) -> Self
 impl<E: core::cmp::Eq, L: core::cmp::Eq> core::cmp::Eq for errortools::ManyErrors<E, L>

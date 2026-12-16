@@ -22,7 +22,16 @@ use super::ManyErrors;
 ///     .collect();
 /// assert_eq!(kinds, ["leaf", "group"]);
 /// ```
+///
+/// With the `serde` feature, a node serializes externally tagged:
+/// `{"leaf": error}` or `{"group": [label, nodes]}`. See
+/// [`ManyErrors`'s serialization](ManyErrors#serialization).
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[cfg_attr(
+    feature = "serde",
+    derive(serde::Serialize, serde::Deserialize),
+    serde(rename_all = "snake_case")
+)]
 pub enum Node<E, L = !> {
     /// A single error.
     Leaf(E),

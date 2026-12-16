@@ -34,8 +34,50 @@ use crate::compose::isolated;
 /// assert_eq!(errors.len(), 3);
 /// assert!(errors.into_result(()).is_err());
 /// ```
+///
+/// # Serialization
+///
+/// With the `serde` feature, `ManyErrors` implements `Serialize` and
+/// `Deserialize` as its sequence of [`Node`]s, when `E` and `L` do. A
+/// [`Node`] is externally tagged: `{"leaf": error}` or
+/// `{"group": [label, nodes]}`. Deserializing drops empty groups, like
+/// [`push_group`](Self::push_group).
+///
+/// ```
+/// # #[cfg(feature = "serde")] {
+/// use errortools::ManyErrors;
+///
+/// #[derive(Debug, PartialEq, thiserror::Error, serde::Serialize, serde::Deserialize)]
+/// #[error("{0}")]
+/// struct Invalid(String);
+///
+/// let mut errors = ManyErrors::default();
+/// errors.push(Invalid("disk full".into()));
+/// errors.push_group("config", ManyErrors::from_iter([Invalid("bad port".into())]));
+///
+/// let json = serde_json::to_string(&errors).unwrap();
+/// assert_eq!(json, r#"[{"leaf":"disk full"},{"group":["config",[{"leaf":"bad port"}]]}]"#);
+///
+/// let back: ManyErrors<Invalid, String> = serde_json::from_str(&json).unwrap();
+/// assert_eq!(back.to_string(), errors.to_string());
+/// # }
+/// ```
+///
+/// Leaves need `E: Serialize`. For std errors that are not serde types, map
+/// the leaves first: `errors.map(|e| serde_error::Error::new(&e))` with the
+/// `serde-error` crate, or `errors.map(|e| e.to_string())`. This impl is
+/// structural data for transport; the `Json` strategy and
+/// [`ErrorExt::serialize_chain`](crate::ErrorExt::serialize_chain) instead
+/// render any `Error` chain as messages for logs.
+///
+/// Format limits:
+///
+/// - TOML needs a table at the top level, so wrap the collection in a struct field.
+/// - URL-encoded formats (`serde_urlencoded`) take only flat key-value maps, so nested collections do not fit.
+/// - Protobuf is not a serde format: `prost` generates its own types.
 #[must_use]
 #[derive(Clone, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize), serde(transparent))]
 pub struct ManyErrors<E, L = !>(Vec<Node<E, L>>);
 
 impl<E> ManyErrors<E> {
@@ -293,6 +335,22 @@ impl<E, L> ManyErrors<E, L> {
 impl<E, L> Default for ManyErrors<E, L> {
     fn default() -> Self {
         Self(Vec::new())
+    }
+}
+
+/// Reads a node sequence and drops empty groups.
+#[cfg(feature = "serde")]
+impl<'de, E, L> serde::Deserialize<'de> for ManyErrors<E, L>
+where
+    E: serde::Deserialize<'de>,
+    L: serde::Deserialize<'de>,
+{
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let nodes = Vec::<Node<E, L>>::deserialize(deserializer)?;
+
+        let mut errors = Self::default();
+        nodes.into_iter().for_each(|node| errors.push_node(node));
+        Ok(errors)
     }
 }
 

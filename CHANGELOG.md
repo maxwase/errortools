@@ -51,6 +51,7 @@ Read these first: the compiler does not flag them.
 - `Sep`, `SemicolonSpace`.
 - `walk`: iterates over a chain like `sources`, for errors that are `?Sized` or not `'static`.
 - `miette::Diagnostic` for `WithContext` and `ManyErrors` (feature `miette7`).
+- `Serialize` and `Deserialize` for `ManyErrors` and `Node` (feature `serde`).
 - Examples `cli`, `library`, `service` and `custom_strategy`. A test checks that the README shows their exact code and output.
 
 ### Removed

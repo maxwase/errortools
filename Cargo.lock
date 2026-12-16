@@ -216,6 +216,7 @@ dependencies = [
  "supports-unicode",
  "sysexits",
  "thiserror",
+ "toml",
  "trybuild",
 ]
 

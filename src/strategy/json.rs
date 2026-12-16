@@ -10,6 +10,10 @@ use crate::{ErrorExt, Format};
 /// The keys match `tracing`'s JSON output for `&dyn Error`. Line breaks in
 /// messages are escaped, so the output is always one line.
 ///
+/// `Json` renders any `Error` chain as messages for logs. The `Serialize`
+/// impl on `ManyErrors` (feature `serde`) is structural data for transport
+/// and needs serde leaves.
+///
 /// ```
 /// use errortools::{ErrorExt, Json};
 ///

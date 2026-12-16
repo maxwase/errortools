@@ -143,6 +143,10 @@ pub trait ErrorExt: Error {
     /// The keys match `tracing`'s JSON output for `&dyn Error`. With no
     /// sources, `"error.sources"` is `[]`.
     ///
+    /// This renders any `Error` chain as messages for logs. The `Serialize`
+    /// impl on `ManyErrors` is structural data for transport and needs serde
+    /// leaves.
+    ///
     /// ```
     /// # #[cfg(feature = "json")] {
     /// use errortools::ErrorExt;

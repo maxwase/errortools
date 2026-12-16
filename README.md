@@ -427,7 +427,7 @@ The crate never writes ANSI escape codes.
 |---|---|---|
 | `std` | yes | `MainResult`, `MainError`, `WithSuggestion`, `exit`, `with_path`, `WithPath`, `DisplayPath`, `Auto`. Implies `alloc`. |
 | `alloc` | via `std` | `ManyErrors` and its layouts, `ResultIteratorExt`, `erase`. |
-| `serde` | no | `ErrorExt::serialize_chain`. |
+| `serde` | no | `ErrorExt::serialize_chain`, and `Serialize` and `Deserialize` for `ManyErrors` and `Node` (with `alloc`). |
 | `json` | no | The `Json` strategy. Implies `serde` and `alloc`. |
 | `miette7` | no | `miette::Diagnostic` for `WithContext` and `ManyErrors`. Implies `std`. |
 

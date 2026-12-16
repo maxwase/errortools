@@ -88,6 +88,10 @@ The header counts leaves, not top-level nodes. An empty aggregate renders `no er
 - So do not mark the field `#[source]` or `#[from]` when the tree is wanted. Render it in the variant message: `#[error("Deploy failed:\n{}", .0.formatted::<Tree>())]` for terminals, `#[error("Bad ports: {0}")]` for one-line logs.
 - To nest one aggregate inside another, use `push_group`, not a source chain.
 
+## Serialization
+
+With the `serde` feature, `ManyErrors<E, L>` implements `Serialize` and `Deserialize` when `E` and `L` do: a sequence of nodes, each `{"leaf": e}` or `{"group": [label, nodes]}`. Use it to send the structure over the wire. For std errors that are not serde types, map the leaves first with `map(|e| serde_error::Error::new(&e))` or `map(|e| e.to_string())`. For log lines, use `Json` or `serialize_chain` instead: they render any chain as messages. TOML needs a struct around the collection; URL-encoded forms cannot hold it.
+
 ## Children
 
 `nodes()` (and iterating `&errors`) yields `&Node<E, L>`; `leaves()` yields every `&E` depth-first. Match `Node::Leaf(e)` and `Node::Group(label, sub)`. Each leaf is an `Error`, so `e.one_line()` works.

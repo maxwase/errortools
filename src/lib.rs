@@ -27,7 +27,7 @@
 //! |---|---|---|
 //! | `std` | yes | `MainResult`, `MainError`, `WithSuggestion`, the `exit` module, `WithPath`, `DisplayPath`, `ResultExt::with_path` and `Auto`. Implies `alloc`. |
 //! | `alloc` | via `std` | `ManyErrors` and its layouts (`Tree`, `List`, `Bullets`, `Joined`), `ResultIteratorExt` and `ResultExt::erase`. |
-//! | `serde` | no | `ErrorExt::serialize_chain`. |
+//! | `serde` | no | `ErrorExt::serialize_chain`, and `Serialize` and `Deserialize` for `ManyErrors` and `Node` (with `alloc`). |
 //! | `json` | no | The `Json` strategy. Implies `serde` and `alloc`. |
 //! | `miette7` | no | `miette::Diagnostic` for `WithContext` and `ManyErrors`. Implies `std`. |
 //!
