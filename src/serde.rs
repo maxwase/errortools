@@ -17,11 +17,15 @@ pub(crate) struct SerializeChain<'a, E: ?Sized>(pub(crate) &'a E);
 
 impl<E: Error + ?Sized> Serialize for SerializeChain<'_, E> {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        let error = self.0;
+        let mut errors = walk(&self.0);
         let mut map = serializer.serialize_map(Some(2))?;
 
-        map.serialize_entry(ERROR_KEY, &Message(error))?;
-        map.serialize_entry(SOURCES_KEY, &Sources(walk(&error).skip(1)))?;
+        // `walk` yields the error itself first, so this branch never runs.
+        let Some(top) = errors.next() else {
+            return map.end();
+        };
+        map.serialize_entry(ERROR_KEY, &Message(top))?;
+        map.serialize_entry(SOURCES_KEY, &Sources(errors))?;
 
         map.end()
     }
