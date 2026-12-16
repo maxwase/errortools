@@ -1,0 +1,5 @@
+---
+source: tests/golden.rs
+expression: rendered
+---
+{"error":"δ — 日本","error.sources":["root"]}

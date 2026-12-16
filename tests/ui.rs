@@ -2,6 +2,8 @@
 
 /// 1. Compile every case in `tests/ui/pass` and expect success.
 /// 2. Compile every case in `tests/ui/fail` and expect the stored `.stderr`.
+// The `.stderr` files list `Format` impls, so they hold only without `json`.
+#[cfg(not(feature = "json"))]
 #[test]
 fn ui() {
     let t = trybuild::TestCases::new();

@@ -172,6 +172,31 @@ pub trait ErrorExt: Error {
     {
         self.find_source::<T>().is_some()
     }
+    /// Serializes the source chain as a map:
+    /// `{"error": "top", "error.sources": ["mid", "root"]}`.
+    ///
+    /// The keys match `tracing`'s JSON output for `&dyn Error`. With no
+    /// sources, `"error.sources"` is `[]`.
+    ///
+    /// ```
+    /// # #[cfg(feature = "json")] {
+    /// use errortools::ErrorExt;
+    ///
+    /// #[derive(Debug, thiserror::Error)]
+    /// #[error("{0}")]
+    /// struct Msg(&'static str, #[source] Option<Box<Msg>>);
+    ///
+    /// let error = Msg("top", Some(Box::new(Msg("root", None))));
+    /// assert_eq!(
+    ///     serde_json::to_string(&error.serialize_chain()).unwrap(),
+    ///     r#"{"error":"top","error.sources":["root"]}"#,
+    /// );
+    /// # }
+    /// ```
+    #[cfg(feature = "serde")]
+    fn serialize_chain(&self) -> impl ::serde::Serialize + use<'_, Self> {
+        crate::serde::SerializeChain(self)
+    }
 }
 
 impl<E: Error + ?Sized> ErrorExt for E {}
