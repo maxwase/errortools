@@ -18,7 +18,12 @@ Read these first: the compiler does not flag them.
 - `WithContext`'s `Display` writes only the context. In 0.4 it wrote `context: error`. Code that prints a `WithContext` with `{}` now gets the context alone; use `one_line()` for the whole chain.
 - `WithContext::source()` returns the wrapped error. In 0.4 it returned the wrapped error's source and skipped one level. Code that walks `source()` by hand now sees one more level. `OneLine` output is unchanged. `Chain` now puts the context and the wrapped error on separate lines.
 - `ManyErrors::len()` counts every error in every group. In 0.4 it counted the direct children, so a group counted as 1.
-- `ManyErrors` headers count every error in every group, and a single error gets a header too: `1 error:`. In 0.4 the header counted the direct children, and an aggregate with one child had no header.
+- `ManyErrors` headers count every error in every group. In 0.4 they counted the direct children.
+- A lone leaf now gets a header too: `1 error:`. In 0.4 it printed bare.
+- `ManyErrors`'s `Display` is now the deep `Joined` line, with each leaf's whole chain. In 0.4 it was a shallow summary: each child's own message, with no sources.
+- In `Tree` and `Joined`, each leaf prints its whole chain joined by `: ` on one row. In 0.4 `Tree` put each leaf source on its own `└─` row.
+- `List` nests children by three spaces, not four. `Bullets` is unchanged.
+- `Joined` escapes line breaks inside messages and labels as `\n` and `\r`. In 0.4 it wrote them as is.
 - `OneLine` escapes line breaks inside messages as the two characters `\n` and `\r`. In 0.4 it wrote them as is.
 - `errors.chain()` on a `ManyErrors` now resolves to `ErrorExt::chain`, which prints only the one-line summary, because `ManyErrors::source()` is `None`. In 0.4 the inherent `chain()` printed the tree. Use `errors.formatted::<Tree>()`.
 
@@ -33,7 +38,7 @@ Read these first: the compiler does not flag them.
 - **Breaking:** `Chain<C: Connectors>` and `Tree<C, HEADER>` are now `Chain<G: Glyphs>` and `Tree<G: Glyphs>`. `Unicode` and `Ascii` implement `Glyphs`.
 - **Breaking:** `OneLine` takes a separator parameter: `OneLine<S: Sep = ColonSpace>`.
 - **Breaking:** `NewLine`, `Space` and `ColonSpace` are unit structs that implement `Sep`, not aliases of `Lit`.
-- **Breaking:** `sources` takes `&(dyn Error + 'static)` and returns an iterator that is `Clone` and `FusedIterator`.
+- **Breaking:** `sources` takes `&(dyn Error + 'static)` and returns an iterator that is `Clone` and `FusedIterator`. Its items can be downcast. For a `?Sized` or borrowed error, use the new `walk`.
 - **Breaking:** the `many_errors`, `separator` and `with_context` modules are private. Their items are exported at the crate root.
 
 ### Added
@@ -46,12 +51,13 @@ Read these first: the compiler does not flag them.
 - `ResultExt::{with_path, located, erase, unwrap_chain, expect_chain}` and `Located<E>`.
 - `ManyErrors::{check, nodes, leaves, map, map_labels, detach_each}` and `ResultIteratorExt::{collect_all, partition_results}`.
 - `Sep`, `SemicolonSpace`.
+- `walk`: iterates over a chain like `sources`, for errors that are `?Sized` or not `'static`.
 - `miette::Diagnostic` for `WithContext` and `ManyErrors` (feature `miette7`).
 - Examples `cli`, `library`, `service` and `custom_strategy`. A test checks that the README shows their exact code and output.
 
 ### Removed
 
-- **Breaking:** `Lit`, `ColonChar`, `Connectors`, `TreeConnectors`, `ErrorSet`, `Subgroup`, `ContextField`, `ErrorField`, `ContextPath`, `Colon`, `PathColon`, `DisplaySwapDebug`, `MainResultWithSuggestion`, `ErrorCount`, `LeafChain`, `NO_ERRORS`, `FormattedRef`, `Detached::new`, `Detached::with_source`, the `indent` module with `indented` and `Repeat`, the `HEADER` parameter of `Tree`, and every `with_formats` and `with_format` method.
+- **Breaking:** `Lit`, `ColonChar`, `Connectors`, `TreeConnectors`, `ErrorSet`, `Subgroup`, `ContextField`, `ErrorField`, `ContextPath`, `Colon`, `PathColon`, `DisplaySwapDebug`, `MainResultWithSuggestion`, `Display` for `MainError`, `Display` and `Error` for `Node` and `Subgroup`, `ManyErrors::into_group`, `push_some`, `err`, `map_err`, `map_context`, the `Add` and `AddAssign` impls on `ManyErrors`, `From<(C, E)>` for `WithContext`, `From<(C, Result<T, E>)>` for `ManyErrors`, `ErrorCount`, `LeafChain`, `NO_ERRORS`, `FormattedRef`, `Detached::new`, `Detached::with_source`, the `indent` module with `indented` and `Repeat`, the `HEADER` parameter of `Tree`, and every `with_formats` and `with_format` method.
 
 ### Upgrade table
 
@@ -59,7 +65,7 @@ Read these first: the compiler does not flag them.
 |---|---|
 | `Format<E>` | `Format<T>` (same method) |
 | `AsDisplay` | `AsDisplay` |
-| `sources(&dyn Error)` | `sources(&(dyn Error + 'static))` |
+| `sources(&dyn Error)` | `sources(&(dyn Error + 'static))`, whose items can be downcast; `walk(&(dyn Error + 'a))` for a `?Sized` or borrowed error |
 | `FormatError` | `ErrorExt` |
 | `FormatError::one_line()` | `ErrorExt::one_line()` |
 | `FormatError::chain()` | `ErrorExt::chain()` |
@@ -67,7 +73,7 @@ Read these first: the compiler does not flag them.
 | `FormatError::formatted::<F>()` | `ErrorExt::formatted::<F>()` |
 | `FormatError::detach()` | `ErrorExt::detach()` |
 | `Formatted<E, F>`, `new`, `inner`, `into_inner` | `Formatted<T, F>`, same methods |
-| `FormattedRef<'a, E, F>`, `FormattedRef::new` | removed; the `ErrorExt` renderers return `impl Display + Debug` |
+| `FormattedRef<'a, E, F>`, `FormattedRef::new` | removed; the `ErrorExt` renderers return `impl Display + Debug`. In a signature, write `impl Display + '_`, or own the value with `Formatted<E, F>` |
 | `OneLine` | `OneLine` (`OneLine<S = ColonSpace>`) |
 | `Chain<C>` | `Chain<G>` |
 | `Connectors` (`LAST`, `GAP`) | removed; implement `Glyphs` and return a `GlyphSet` (`last`, `gap`) |
@@ -80,8 +86,9 @@ Read these first: the compiler does not flag them.
 | `MainResult<E>` | `MainResult<(), E>` |
 | `MainResultWithSuggestion<E, F, T>` | `MainResult<T, E, WithSuggestion<F>>` |
 | `MainError<E, F>`, `new`, `inner`, `into_inner` | `MainError<E, F>`, same methods |
+| `Display` for `MainError` | removed; `MainError` implements only `Debug`. Use `{:?}`, or `error.inner().formatted::<F>()` |
 | `WithSuggestion<F, Sep>` | `WithSuggestion<F, S>` |
-| `DisplaySwapDebug<T>`, `new`, `inner`, `into_inner` | removed |
+| `DisplaySwapDebug<T>`, `new`, `inner`, `into_inner` | removed; `MainError<E, F>` renders through `F` |
 | `many_errors` module | private; use the crate-root exports |
 | `many_errors::{Iter, IterMut, IntoIter}`, `ManyErrors::iter()` | `ManyErrors::nodes()` (`slice::Iter`); `IntoIterator` yields `vec::IntoIter` |
 | `ManyErrors::iter_mut()` | removed |
@@ -94,15 +101,15 @@ Read these first: the compiler does not flag them.
 | `ManyErrors::len()` | `ManyErrors::len()` (now counts every error in every group) |
 | `push_error(error)` | `push(error)` |
 | `push(context, error)` | `push(WithContext::new(context, error))` |
-| `push_some(context, option)` | `extend(option.map(\|e\| WithContext::new(context, e)))` |
+| `push_some(context, option)` | `if let Some(e) = option { errors.push(WithContext::new(context, e)) }` |
 | `push_result(context, result)` | `check(result.with_context(context))` |
 | `push_group(context, errors)` | `push_group(label, errors)` |
-| `into_group(context)` | removed; `push_group(label, errors)` on a new `ManyErrors` |
+| `sub.into_group(label)` | removed; `let mut group = ManyErrors::default(); group.push_group(label, sub);` |
 | `push_node(impl Into<Node>)` | `push_node(Node)` |
 | `into_result(ok)` | `into_result(ok)` |
-| `err()` | `into_result(()).err()` |
-| `map_err(f)` | `map(f)` |
-| `map_context(f)` | `map(\|e\| WithContext::new(f(e.context), e.error))` |
+| `err()` | `(!errors.is_empty()).then_some(errors)`, or `into_result(())` |
+| `map_err(f)` (maps the error inside each leaf) | `map(\|e\| WithContext::new(e.context, f(e.error)))`; `map(f)` maps whole leaves |
+| `map_context(f)` (maps each leaf context) | `map(\|e\| WithContext::new(f(e.context), e.error))`; `map_labels(f)` maps group labels, which 0.4 could not map |
 | `ManyErrors::collect_results(pairs)` | `pairs.map(\|(c, r)\| r.with_context(c)).collect_all()` |
 | `with_formats::<F, GF>()` | removed |
 | `tree()`, `chain()` | `formatted::<Tree>()` |
@@ -111,11 +118,15 @@ Read these first: the compiler does not flag them.
 | `one_line()` | `one_line()`, `to_string()` or `formatted::<Joined>()` |
 | `detach()` | `detach()`; `detach_each()` keeps the structure |
 | `formatted::<F>()` (inherent) | `ErrorExt::formatted::<F>()` |
-| `Add` and `AddAssign` impls (`errors + (c, e)`, `errors += result`) | removed; use `push`, `check`, `extend` |
+| `a + b` (`Add<ManyErrors>`), `a += b` | removed; `b.into_iter().for_each(\|node\| a.push_node(node))` for a flat merge, or `a.push_group(label, b)` to keep a label |
+| `a + (c, e)`, `a += (c, e)` | removed; `a.push(WithContext::new(c, e))` |
+| `a + (c, r)`, `a += (c, r)` | removed; `a.check(r.with_context(c));` |
+| `a + opt`, `a += opt` (`Add<Option<I>>`, `AddAssign<Option<I>>`) | removed; `if let Some(e) = opt { a.push(e) }` |
 | `FromIterator` and `Extend` of `(C, E)`, `(C, Result)`, `WithContext`, `Node`, `ControlFlow` | `FromIterator<E>` and `Extend<E>`; `collect_all` and `partition_results` for `Result`s |
-| `From<(C, Result<T, E>)> for ManyErrors` | removed |
+| `From<(C, Result<T, E>)> for ManyErrors` | removed; `pairs.map(\|(c, r)\| r.with_context(c)).collect_all()` or `.partition_results()` |
 | `Node<C, E, GC, F, GF>`, `Leaf(WithContext)`, `Group(Subgroup)` | `Node<E, L>`, `Leaf(E)`, `Group(L, ManyErrors<E, L>)` |
-| `Node::{is_leaf, as_leaf, as_group}`, `From` impls into `Node` | removed; `match` on `Node` |
+| `Node::{is_leaf, as_leaf, as_group}`, `From` impls into `Node` | removed; `match` on `Node::Leaf(e)` and `Node::Group(label, errors)` |
+| `Display` and `Error` for `Node` and `Subgroup` | removed; `match` on `Node` and render the leaf, or iterate `leaves()` |
 | `Subgroup`, `Subgroup::new`, fields `context` and `errors` | `Node::Group(label, errors)` |
 | `Tree<C, HEADER>` | `Tree<G>`; no option to drop the header |
 | `List`, `Bullets`, `Joined` | `List`, `Bullets`, `Joined` |
@@ -132,7 +143,7 @@ Read these first: the compiler does not flag them.
 | `with_context` module | private; use the crate-root exports |
 | `WithContext<C, E, F>`, fields `context`, `error`, `new` | `WithContext<C, E>`, same fields and `new` |
 | `WithContext::with_format::<F>()` | removed; pick the strategy where you render |
-| `From<(C, E)> for WithContext` | removed; use `WithContext::new` or `with_context` |
+| `From<(C, E)> for WithContext`, `(c, e).into()` | removed; `WithContext::new(c, e)` or `with_context` |
 | `WithPath<C, E>` | `WithPath<P, E>`; build it with `result.with_path(path)` |
 | `ContextField`, `ErrorField`, `ContextPath` | removed |
 | `Colon`, `PathColon` | removed; `WithContext` and `WithPath` always render as `context: error` in `OneLine` |

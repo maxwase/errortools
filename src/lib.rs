@@ -39,7 +39,7 @@ pub use main_result::{MainError, MainResult, WithSuggestion};
 pub use many::{Bullets, Joined, List, Tree};
 #[cfg(feature = "alloc")]
 pub use many::{ManyErrors, Node, ResultIteratorExt};
-pub use sources::sources;
+pub use sources::{sources, walk};
 #[cfg(feature = "std")]
 pub use strategy::Auto;
 #[cfg(feature = "json")]

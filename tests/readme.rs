@@ -1,8 +1,9 @@
 //! Keeps README.md and `examples/` in sync: runs each example and compares its code and output with the README blocks after `<!-- example: NAME -->` and `<!-- output: NAME -->`.
-#![cfg(all(feature = "std", feature = "json"))]
+#![cfg(all(feature = "std", unix))]
 
-use std::{fs, path::Path, process::Command};
+use std::{fs, io, path::Path, process::Command};
 
+use errortools::{MainError, ResultExt, WithPath};
 use snapbox::assert_data_eq;
 
 const README: &str = include_str!("../README.md");
@@ -50,7 +51,9 @@ fn example_body(name: &str) -> String {
         .collect()
 }
 
-/// Runs `examples/{name}.rs` with a pinned locale and terminal.
+/// Runs `examples/{name}.rs` with its output piped.
+///
+/// `Auto` selects Unicode glyphs when stderr is piped, whatever the environment says. The locale and terminal variables are still pinned, so that a change to `Auto`'s detection shows up as a failure here, not as output that depends on the machine.
 fn run_example(name: &str) -> std::process::Output {
     Command::new(env!("CARGO"))
         .args(["run", "--quiet", "--all-features", "--example", name])
@@ -124,13 +127,43 @@ fn readme_matches_examples() {
             Stream::Stdout => (stdout, stderr),
             Stream::Stderr => (stderr, stdout),
         };
-        assert_data_eq!(
-            shown,
-            fenced_block_after(&format!("<!-- output: {name} -->"))
-        );
+        let expected = fenced_block_after(&format!("<!-- output: {name} -->"));
+        assert_eq!(shown, expected, "Test case: {name}");
+        assert_data_eq!(shown, expected);
         assert!(
             silent.is_empty(),
             "Test case: {name}\nunexpected output on the other stream:\n{silent}"
         );
     }
+}
+
+/// The error that the README intro prints, the same as `CliError` in `examples/cli.rs`.
+#[derive(Debug, thiserror::Error)]
+enum CliError {
+    #[error("cannot load config")]
+    Config(#[from] WithPath<&'static Path, io::Error>),
+}
+
+/// 1. Read the missing `config/server.toml` and wrap the I/O error in `CliError`, as `examples/cli.rs` does.
+/// 2. Render it as std renders an error returned from `main`: `Error: ` and the error's `Debug`.
+/// 3. Expect the README block after `<!-- output: std-main -->`.
+/// 4. Render it as `MainResult` does: `Error: ` and the `Debug` of `MainError`, which writes the `OneLine` chain.
+/// 5. Expect the README block after `<!-- output: errortools-main -->`.
+#[test]
+fn readme_intro_matches_main_output() {
+    let path = Path::new("config/server.toml");
+    let error = CliError::from(
+        fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(path))
+            .with_path(path)
+            .unwrap_err(),
+    );
+
+    let std_main = format!("Error: {error:?}\n");
+    assert_eq!(std_main, fenced_block_after("<!-- output: std-main -->"));
+
+    let errortools_main = format!("Error: {:?}\n", MainError::<_>::new(error));
+    assert_eq!(
+        errortools_main,
+        fenced_block_after("<!-- output: errortools-main -->")
+    );
 }

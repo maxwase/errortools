@@ -7,12 +7,14 @@ Render Rust error chains well, with no runtime configuration. You pick the layou
 
 Returning `Result` from `main` prints the error's `Debug` output:
 
+<!-- output: std-main -->
 ```text
 Error: Config(WithContext { context: "config/server.toml", error: Os { code: 2, kind: NotFound, message: "No such file or directory" } })
 ```
 
 With errortools, `main` prints the whole chain instead:
 
+<!-- output: errortools-main -->
 ```text
 Error: cannot load config: config/server.toml: No such file or directory (os error 2)
 ```
@@ -235,7 +237,7 @@ fn main() {
 
 ### Logging with `tracing`
 
-`tracing` records error chains itself when you pass the error as a `&dyn Error` field. The `tracing-subscriber` text and JSON formatters then write the message and its sources. `Json` uses the same keys, `error` and `error.sources`, so log lines that you write yourself match the ones that `tracing` writes.
+`tracing` records error chains itself when you pass the error as a `&dyn Error` field. The `tracing-subscriber` text and JSON formatters then write the message and its sources. `Json` uses the same keys, `error` and `error.sources`. One difference: for an error with no source, `Json` writes `"error.sources":[]`, and `tracing` leaves the key out.
 
 ```rust,ignore
 use std::error::Error;
@@ -259,7 +261,7 @@ A strategy is a type that implements `Format<T>`. You rarely need to write one f
 ```rust
 use core::{error::Error, fmt};
 
-use errortools::{Chain, ErrorExt, Format, GlyphSet, Glyphs, OneLine, Sep, sources};
+use errortools::{Chain, ErrorExt, Format, GlyphSet, Glyphs, OneLine, Sep, walk};
 
 /// Writes ` -> ` between messages.
 struct Arrow;
@@ -285,9 +287,9 @@ impl Glyphs for Plus {
 /// Writes one numbered message per line.
 struct Numbered;
 
-impl<E: Error + 'static> Format<E> for Numbered {
+impl<E: Error + ?Sized> Format<E> for Numbered {
     fn fmt(error: &E, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        for (index, message) in sources(error).enumerate() {
+        for (index, message) in walk(&error).enumerate() {
             if index > 0 {
                 f.write_str("\n")?;
             }
@@ -370,7 +372,7 @@ Every strategy in the crate follows these rules, and the test suite checks them:
 3. `OneLine` escapes `\n` and `\r` inside messages, so a message never breaks the line. A separator that you pick, such as `OneLine<NewLine>`, is written as is.
 4. `Pretty` output is byte-identical to std `Report::pretty(true)`.
 5. No data loss: every message in the chain, every collected error and every non-empty group label appears in the output of every strategy.
-6. A `ManyErrors` header says `1 error` or `N errors`, where N counts every error in every group. `len()` returns the same N.
+6. A `ManyErrors` header says `1 error` or `N errors`, where N counts every error in every group. `len()` returns the same N. An empty `ManyErrors` renders `no errors`.
 7. Empty groups never render and never count.
 8. In multi-line layouts, the continuation lines of a multi-line message line up under its first character, and no line ends in whitespace. `Pretty` follows std instead.
 9. Every strategy ignores formatter flags (width, precision, fill).

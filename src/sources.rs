@@ -43,10 +43,45 @@ pub fn sources<'a>(
     iter::successors(Some(error), |&error| error.source())
 }
 
-/// Iterates over `error` and each source, for errors that are not `'static`.
-pub(crate) fn walk<'a>(
+/// Iterates over `error` and then each [`Error::source`] in turn, for errors
+/// that [`sources`] cannot take.
+///
+/// It takes any `&(dyn Error + 'a)`: a `?Sized` error, or one that borrows
+/// data. Items are not `'static`, so they cannot be downcast; use [`sources`]
+/// for that.
+///
+/// ```
+/// use std::{error::Error, fmt::Write};
+///
+/// use errortools::walk;
+///
+/// #[derive(Debug, thiserror::Error)]
+/// #[error("cannot parse {input:?}")]
+/// struct ParseError<'a> {
+///     input: &'a str,
+///     #[source]
+///     source: std::num::ParseIntError,
+/// }
+///
+/// /// Writes each message of `error`'s chain on its own line.
+/// fn lines<E: Error + ?Sized>(error: &E) -> String {
+///     let mut out = String::new();
+///     for message in walk(&error) {
+///         writeln!(out, "{message}").unwrap();
+///     }
+///     out
+/// }
+///
+/// let input = String::from("x");
+/// let error = ParseError { input: &input, source: input.parse::<u8>().unwrap_err() };
+/// assert_eq!(lines(&error), "cannot parse \"x\"\ninvalid digit found in string\n");
+///
+/// let error: &dyn Error = &error;
+/// assert_eq!(lines(error), "cannot parse \"x\"\ninvalid digit found in string\n");
+/// ```
+pub fn walk<'a>(
     error: &'a (dyn Error + 'a),
-) -> impl Iterator<Item = &'a (dyn Error + 'a)> + Clone + use<'a> {
+) -> impl FusedIterator<Item = &'a (dyn Error + 'a)> + Clone + use<'a> {
     iter::successors(Some(error), |&error| {
         error.source().map(|source| source as &(dyn Error + 'a))
     })

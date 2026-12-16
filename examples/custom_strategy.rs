@@ -2,7 +2,7 @@
 
 use core::{error::Error, fmt};
 
-use errortools::{Chain, ErrorExt, Format, GlyphSet, Glyphs, OneLine, Sep, sources};
+use errortools::{Chain, ErrorExt, Format, GlyphSet, Glyphs, OneLine, Sep, walk};
 
 /// Writes ` -> ` between messages.
 struct Arrow;
@@ -28,9 +28,9 @@ impl Glyphs for Plus {
 /// Writes one numbered message per line.
 struct Numbered;
 
-impl<E: Error + 'static> Format<E> for Numbered {
+impl<E: Error + ?Sized> Format<E> for Numbered {
     fn fmt(error: &E, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        for (index, message) in sources(error).enumerate() {
+        for (index, message) in walk(&error).enumerate() {
             if index > 0 {
                 f.write_str("\n")?;
             }
