@@ -41,6 +41,7 @@ pub trait ErrorExt: Error {
     /// let error = LoadError(io::Error::other("disk full"));
     /// assert_eq!(error.one_line().to_string(), "failed to load config: disk full");
     /// ```
+    #[must_use]
     fn one_line(&self) -> impl Display + Debug + use<'_, Self> {
         render::<Self, OneLine>(self)
     }
@@ -59,6 +60,7 @@ pub trait ErrorExt: Error {
     /// let error = LoadError(io::Error::other("disk full"));
     /// assert_eq!(error.chain().to_string(), "failed to load config\n└─ disk full");
     /// ```
+    #[must_use]
     fn chain(&self) -> impl Display + Debug + use<'_, Self> {
         render::<Self, Chain>(self)
     }
@@ -80,6 +82,7 @@ pub trait ErrorExt: Error {
     ///     "failed to load config\n\nCaused by:\n      disk full",
     /// );
     /// ```
+    #[must_use]
     fn pretty(&self) -> impl Display + Debug + use<'_, Self> {
         render::<Self, Pretty>(self)
     }
@@ -101,6 +104,7 @@ pub trait ErrorExt: Error {
     ///     "failed to load config\n`- disk full",
     /// );
     /// ```
+    #[must_use]
     fn formatted<F: Format<Self>>(&self) -> impl Display + Debug + use<'_, Self, F> {
         render::<Self, F>(self)
     }
@@ -187,6 +191,7 @@ pub trait ErrorExt: Error {
     /// let detached = LoadError(io::Error::other("disk full")).detach();
     /// assert_eq!(detached.chain().to_string(), "failed to load config\n└─ disk full");
     /// ```
+    #[must_use]
     #[cfg(feature = "alloc")]
     fn detach(&self) -> crate::Detached {
         crate::Detached::capture(&self)

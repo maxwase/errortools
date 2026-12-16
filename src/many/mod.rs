@@ -144,6 +144,7 @@ impl<E, L> ManyErrors<E, L> {
     /// errors.push_group("config", ManyErrors::from_iter([io::Error::other("b"), io::Error::other("c")]));
     /// assert_eq!(errors.len(), 3);
     /// ```
+    #[must_use]
     pub fn len(&self) -> usize {
         self.0.iter().map(Node::len).sum()
     }
@@ -160,6 +161,7 @@ impl<E, L> ManyErrors<E, L> {
     /// errors.push(io::Error::other("x"));
     /// assert!(!errors.is_empty());
     /// ```
+    #[must_use]
     pub fn is_empty(&self) -> bool {
         // Groups are never empty, so no nodes means no leaves.
         self.0.is_empty()
