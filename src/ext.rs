@@ -5,7 +5,7 @@ use core::{
     fmt::{self, Debug, Display},
 };
 
-use crate::{Chain, Format, OneLine, Pretty, sources};
+use crate::{Chain, Format, OneLine, Pretty, compose::isolated, sources};
 
 /// Renderers and source-chain lookups for every [`Error`].
 ///
@@ -179,5 +179,5 @@ impl<E: Error + ?Sized> ErrorExt for E {}
 /// Displays `value` through `F` on a fresh formatter, so outer flags are
 /// ignored; `Debug` gives the same output.
 fn render<T: ?Sized, F: Format<T>>(value: &T) -> impl Display + Debug + use<'_, T, F> {
-    fmt::from_fn(move |f| write!(f, "{}", fmt::from_fn(|f| F::fmt(value, f))))
+    fmt::from_fn(move |f| isolated::<T, F>(value, f))
 }
