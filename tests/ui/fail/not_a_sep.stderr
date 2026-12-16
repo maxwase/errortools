@@ -1,25 +1,19 @@
-error[E0277]: `String` is not a separator
+error[E0277]: the strategy `String` cannot format `&str`
  --> tests/ui/fail/not_a_sep.rs:6:27
   |
 6 |     let _ = format!("{}", Formatted::<_, String>::new("x"));
-  |                      --   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the trait `Sep` is not implemented for `String`
-  |                      |
-  |                      required by this formatting parameter
+  |                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `String` does not implement `Format<&str>`
   |
-  = note: implement `Sep` with `const SEP: &'static str`
-help: the following other types implement trait `Sep`
- --> src/compose/sep.rs
-  |
-  | impl Sep for ColonSpace {
-  | ^^^^^^^^^^^^^^^^^^^^^^^ `ColonSpace`
-...
-  | impl Sep for SemicolonSpace {
-  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^ `SemicolonSpace`
-...
-  | impl Sep for NewLine {
-  | ^^^^^^^^^^^^^^^^^^^^ `NewLine`
-...
-  | impl Sep for Space {
-  | ^^^^^^^^^^^^^^^^^^ `errortools::Space`
-  = note: required for `String` to implement `Format<&str>`
+  = help: the trait `Format<&str>` is not implemented for `String`
+  = note: implement `Format<&str>` for `String`, or pick a strategy that supports this type
+  = help: the following other types implement trait `Format<T>`:
+            `(A, B)` implements `Format<T>`
+            `(A, B, C)` implements `Format<T>`
+            `(A, B, C, D)` implements `Format<T>`
+            `(A, B, C, D, E)` implements `Format<T>`
+            `(A, B, C, D, E, F)` implements `Format<T>`
+            `AsDisplay` implements `Format<T>`
+            `OneLine` implements `Format<E>`
+            `Then<S, R>` implements `Format<T>`
+          and $N others
   = note: required for `Formatted<&str, String>` to implement `std::fmt::Display`

@@ -30,6 +30,7 @@ pub trait Sep {
     const SEP: &'static str;
 }
 
+#[diagnostic::do_not_recommend]
 impl<S: Sep, T: ?Sized> Format<T> for S {
     fn fmt(_: &T, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(S::SEP)

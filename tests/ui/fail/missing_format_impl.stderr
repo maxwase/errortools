@@ -1,0 +1,14 @@
+error[E0599]: `Formatted<MyErr, MyStrat>` doesn't implement `std::fmt::Display`
+  --> tests/ui/fail/missing_format_impl.rs:10:53
+   |
+10 |     let _ = Formatted::<MyErr, MyStrat>::new(MyErr).to_string();
+   |                                                     ^^^^^^^^^ method cannot be called on `Formatted<MyErr, MyStrat>` due to unsatisfied trait bounds
+   |
+  ::: src/compose/mod.rs
+   |
+   | pub struct Formatted<T, F = OneLine>(T, PhantomData<fn() -> F>);
+   | ------------------------------------ doesn't satisfy `Formatted<MyErr, MyStrat>: ToString` or `Formatted<MyErr, MyStrat>: std::fmt::Display`
+   |
+   = note: the following trait bounds were not satisfied:
+           `Formatted<MyErr, MyStrat>: std::fmt::Display`
+           which is required by `Formatted<MyErr, MyStrat>: ToString`

@@ -1,4 +1,4 @@
-//! A type that is neither a strategy nor a separator fails as a strategy.
+//! A type with no `Format` impl fails as a strategy.
 
 use errortools::Formatted;
 
