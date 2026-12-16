@@ -271,6 +271,37 @@ impl<E, L> ManyErrors<E, L> {
         self.map_labels_with(&mut f)
     }
 
+    /// Snapshots every leaf with [`ErrorExt::detach`](crate::ErrorExt::detach)
+    /// and every label with its `Display` text, keeping groups and order.
+    ///
+    /// ```
+    /// use std::io;
+    ///
+    /// use errortools::{Detached, ManyErrors};
+    ///
+    /// let mut errors = ManyErrors::default();
+    /// errors.push_group(1, ManyErrors::from_iter([io::Error::other("x")]));
+    ///
+    /// let detached: ManyErrors<Detached, Box<str>> = errors.detach_each();
+    /// assert_eq!(detached.to_string(), "1 error: 1: x");
+    /// ```
+    pub fn detach_each(&self) -> ManyErrors<crate::Detached, alloc::boxed::Box<str>>
+    where
+        E: Error,
+        L: fmt::Display,
+    {
+        use alloc::string::ToString;
+
+        self.as_ref()
+            .map(|error| crate::ErrorExt::detach(error))
+            .map_labels(|label| label.to_string().into_boxed_str())
+    }
+
+    /// Borrows every leaf and label.
+    fn as_ref(&self) -> ManyErrors<&E, &L> {
+        ManyErrors(self.0.iter().map(Node::as_ref).collect())
+    }
+
     /// Applies `f` to every leaf, borrowing the closure.
     fn map_errors<E2, F: FnMut(E) -> E2>(self, f: &mut F) -> ManyErrors<E2, L> {
         ManyErrors(self.0.into_iter().map(|node| node.map_errors(f)).collect())

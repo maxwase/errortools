@@ -172,6 +172,26 @@ pub trait ErrorExt: Error {
     {
         self.find_source::<T>().is_some()
     }
+
+    /// Copies the messages of the chain into an owned [`Detached`](crate::Detached).
+    ///
+    /// ```
+    /// use std::io;
+    ///
+    /// use errortools::ErrorExt;
+    ///
+    /// #[derive(Debug, thiserror::Error)]
+    /// #[error("failed to load config")]
+    /// struct LoadError(#[source] io::Error);
+    ///
+    /// let detached = LoadError(io::Error::other("disk full")).detach();
+    /// assert_eq!(detached.chain().to_string(), "failed to load config\n└─ disk full");
+    /// ```
+    #[cfg(feature = "alloc")]
+    fn detach(&self) -> crate::Detached {
+        crate::Detached::capture(&self)
+    }
+
     /// Serializes the source chain as a map:
     /// `{"error": "top", "error.sources": ["mid", "root"]}`.
     ///
