@@ -8,24 +8,18 @@ description: >
   asserting on errors in tests. Trigger on: thiserror, #[source], #[from],
   #[error(...)], error enum, Error variant, map_err, impl From, transparent,
   even when the task doesn't name a skill explicitly. See using-errortools for
-  rendering, .context() and aggregation at runtime.
+  rendering, with_context and aggregation at runtime.
 ---
 
 # structured-error-handling
 
-How to shape error types so that one rendered chain identifies where the
-failure happened and callers can branch on what matters. Rendering and the
-`errortools` runtime are in `using-errortools`.
+How to shape error types so that one rendered chain identifies where the failure happened and callers can branch on what matters. Rendering and the `errortools` runtime are in `using-errortools`.
 
-The model behind every rule: each layer's message says what *this* layer was
-doing, the cause is linked with `#[source]`, and a renderer (`OneLine`,
-`Chain`) joins the layers. A message never repeats its cause.
+The model behind every rule: each layer's message says what *this* layer was doing, the cause is linked with `#[source]`, and a renderer (`OneLine`, `Chain`) joins the layers. A message never repeats its cause.
 
 ## Defining the type
 
-**1. Derive `thiserror::Error` and `Debug`; one type per module, named
-`Error`.** Outside it reads as `config::Error`, so a prefix adds nothing, and
-hand-written `Display`/`Error` impls drift from the variants.
+**1. Derive `thiserror::Error` and `Debug`; one type per module, named `Error`.** Outside it reads as `config::Error`, so a prefix adds nothing, and hand-written `Display`/`Error` impls drift from the variants.
 
 ```rust
 #[derive(Debug, thiserror::Error)]
@@ -50,11 +44,7 @@ pub struct Error(#[source] io::Error);
 ConfigOpen(#[source] io::Error),
 ```
 
-**4. Context that nobody matches on goes in `WithContext`, not in the type.**
-The test is "will a caller branch on this value?", not where the value came
-from: a path, ID, index, attempt, or the value being converted is incidental
-whether it was a parameter or computed in a loop. A field or wrapper type that
-exists only to print it is noise.
+**4. Context that nobody matches on goes in `WithContext`, not in the type.** The test is "will a caller branch on this value?", not where the value came from: a path, ID, index, attempt, or the value being converted is incidental whether it was a parameter or computed in a loop. A field or wrapper type that exists only to print it is noise.
 
 ```rust
 // BAD: struct exists only to carry the offending value
@@ -64,7 +54,7 @@ pub struct Error { index: u32, #[source] source: TryFromIntError }
 
 // GOOD: "<value>: <error>"
 pub type Error = errortools::WithContext<u32, TryFromIntError>;
-let id = u16::try_from(value).context(value)?;
+let id = u16::try_from(value).with_context(value)?;
 
 // BAD: variant exists only to attach a path
 #[error("IO at {path}")]
@@ -74,11 +64,10 @@ IoAt { path: PathBuf, #[source] source: io::Error },
 // Keep the path out of the message; it renders "<path>: <io error>".
 #[error("Failed to create file")]
 Create(#[source] WithPath<PathBuf, io::Error>),
-File::create(&path).context(path).map_err(Error::Create)?;
+File::create(&path).with_path(path).map_err(Error::Create)?;
 ```
 
-**5. Context that callers do match on goes in named fields of a struct
-variant**, never formatted into a `String`, so it stays typed.
+**5. Context that callers do match on goes in named fields of a struct variant**, never formatted into a `String`, so it stays typed.
 
 ```rust
 // BAD
@@ -89,8 +78,7 @@ Render(String, #[source] tera::Error),
 Render { name: String, #[source] source: tera::Error },
 ```
 
-**6. Do not print the source in the message.** `#[source]` already links it and
-renderers walk the chain, so `{0}` prints it twice.
+**6. Do not print the source in the message.** `#[source]` already links it and renderers walk the chain, so `{0}` prints it twice.
 
 ```rust
 // BAD: "Read failed: disk full: disk full"
@@ -99,21 +87,16 @@ renderers walk the chain, so `{0}` prints it twice.
 #[error("Read failed")]      Read(#[source] io::Error),
 ```
 
-The exception is a cause that cannot be a `#[source]` (it does not implement
-`Error`, or must be serialized): then its text may go in the message. A
-`ManyErrors` field is the common case, see `using-errortools`.
+The exception is a cause that cannot be a `#[source]` (it does not implement `Error`, or must be serialized): then its text may go in the message. A `ManyErrors` field is the common case, see `using-errortools`.
 
-**7. Prefer specific variants to `Other(String)`.** A generic variant cannot be
-matched and hides where it was produced. Use a `&'static str` payload only to
-distinguish call sites of one failure kind.
+**7. Prefer specific variants to `Other(String)`.** A generic variant cannot be matched and hides where it was produced. Use a `&'static str` payload only to distinguish call sites of one failure kind.
 
 ```rust
 #[error("Failed to join task '{0}'")]
 TokioJoin(&'static str),
 ```
 
-**8. Box large sources** so every `Result<T, Error>` stays small. `Box<E>` is
-an `Error` when `E` is, so the chain is unchanged.
+**8. Box large sources** so every `Result<T, Error>` stays small. `Box<E>` is an `Error` when `E` is, so the chain is unchanged.
 
 ```rust
 #[error("Render failed")]
@@ -122,16 +105,11 @@ Render(#[source] Box<SomeLargeError>),
 
 ## Message text
 
-Start with a capital letter and end without punctuation. Messages are joined
-with `": "` by `OneLine` and stacked by `Chain`, so each has to read as a
-fragment at the head and in the middle of a chain: `Failed to load config`, not
-`failed to load config.`. Foreign messages (`io::Error`) render verbatim at the
-tail; leave them alone.
+Start with a capital letter and end without punctuation. Messages are joined with `": "` by `OneLine` and stacked by `Chain`, so each has to read as a fragment at the head and in the middle of a chain: `Failed to load config`, not `failed to load config.`. Foreign messages (`io::Error`) render verbatim at the tail; leave them alone.
 
 ## Converting at the call site
 
-**9. Pass the variant constructor to `map_err`.** Use a closure only to fill
-extra fields.
+**9. Pass the variant constructor to `map_err`.** Use a closure only to fill extra fields.
 
 ```rust
 // BAD
@@ -140,14 +118,10 @@ extra fields.
 .map_err(Error::Config)?
 ```
 
-**10. `#[from]` only when the source type alone identifies the operation.**
-With `#[from]`, every `?` on that type lands in the same variant, so
-`Db(#[from] sqlx::Error)` gives all queries one message and the chain no longer
-says which failed. It is right for:
+**10. `#[from]` only when the source type alone identifies the operation.** With `#[from]`, every `?` on that type lands in the same variant, so `Db(#[from] sqlx::Error)` gives all queries one message and the chain no longer says which failed. It is right for:
 
 - a child module's `Error`, which already carries its own context (rule 12);
-- a `WithContext` / `WithPath` pair produced by one operation in this module,
-  which is what makes `.context(path)?` work without `map_err`.
+- a `WithContext` / `WithPath` pair produced by one operation in this module, which is what makes `.with_path(path)?` work without `map_err`.
 
 Otherwise use `#[source]` and name the variant at the call site.
 
@@ -159,12 +133,9 @@ Otherwise use `#[source]` and name the variant at the call site.
 LoadUser { id: UserId, #[source] source: sqlx::Error },
 ```
 
-**11. Do not hand-write `impl From<other::Error> for Error`.** It hides a
-conversion that `#[from]` would show on the variant.
+**11. Do not hand-write `impl From<other::Error> for Error`.** It hides a conversion that `#[from]` would show on the variant.
 
-**12. `#[error(transparent)]` + `#[from]` at module boundaries.** A parent that
-aggregates a child module's `Error` has nothing to add, and a wrapping message
-would be a redundant layer. `transparent` forwards `Display` and `source()`.
+**12. `#[error(transparent)]` + `#[from]` at module boundaries.** A parent that aggregates a child module's `Error` has nothing to add, and a wrapping message would be a redundant layer. `transparent` forwards `Display` and `source()`.
 
 ```rust
 #[derive(Debug, thiserror::Error)]
@@ -178,16 +149,11 @@ enum Error {
 }
 ```
 
-Do not add a second wrapper variant around an inner error that already has a
-route; reuse it: `.ok_or(top::Error::from(inner::Error::Foo(ctx)))?`.
-`transparent` does not forward `Suggest`
-(`using-errortools/references/suggestions.md`).
+Do not add a second wrapper variant around an inner error that already has a route; reuse it: `.ok_or(top::Error::from(inner::Error::Foo(ctx)))?`. `transparent` does not forward `Suggest` (`using-errortools/references/suggestions.md`).
 
 ## Panics, batches, opaque errors
 
-**13. No `unwrap()` / `expect()` in production or library code.** Return a
-variant; if a panic is truly unreachable, document the invariant under
-`# Panics`.
+**13. No `unwrap()` / `expect()` in production or library code.** Return a variant; if a panic is truly unreachable, document the invariant under `# Panics`.
 
 ```rust
 // BAD
@@ -196,18 +162,13 @@ let cfg = load().unwrap();
 let cfg = load().map_err(Error::Load)?;
 ```
 
-**14. Do not silently skip failed items** (`let _ = process(item);`) unless the
-API contract says so. Fail fast, or collect every failure with `ManyErrors`
-(`using-errortools`, "Batches").
+**14. Do not silently skip failed items** (`let _ = process(item);`) unless the API contract says so. Fail fast, or collect every failure with `ManyErrors` (`using-errortools`, "Batches").
 
-**15. No `anyhow` or `Box<dyn Error>` in production or library code**: callers
-cannot branch on them. Both are fine in tests and throwaway scripts. To remove
-them, see `migrating-from-unstructured`.
+**15. No `anyhow` or `Box<dyn Error>` in production or library code**: callers cannot branch on them. Both are fine in tests and throwaway scripts. To remove them, see `migrating-from-unstructured`.
 
 ## Tests
 
-**16. Assert the variant, and test the failure paths.** `is_err()` passes for
-the wrong error, and a substring match passes for the wrong layer.
+**16. Assert the variant, and test the failure paths.** `is_err()` passes for the wrong error, and a substring match passes for the wrong layer.
 
 ```rust
 // BAD

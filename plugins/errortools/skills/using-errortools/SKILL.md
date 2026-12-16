@@ -1,50 +1,50 @@
 ---
 name: using-errortools
 description: >
-  How to use the errortools crate (0.4) to report, tag, aggregate and transport
+  How to use the errortools crate (0.5) to report, tag, aggregate and transport
   Rust errors. Use whenever a task involves returning errors from main
-  (including async main), attaching a path / ID / attempt to an error with
-  .context(), logging an error chain, collecting failures from a batch or a set
-  of tasks, sending an error across a thread, task or channel, "did you mean"
-  hints, custom error formats, or upgrading errortools 0.3 code. Trigger on:
-  MainResult, MainError, ResultExt, .context(, .with_context(, WithContext,
-  WithPath, FormatError, one_line(), chain(), formatted(), detach(), Detached,
-  ManyErrors, collect_results, Format trait, OneLine, Chain, Tree, Suggest,
-  Suggestion, Then, Lit, sources() -- even when only one is mentioned. See
-  structured-error-handling for designing the error types themselves.
+  (including async main), exit codes, attaching a path / ID / attempt to an
+  error with with_context, logging an error chain, collecting failures from a
+  batch or a set of tasks, sending an error across a thread, task or channel,
+  "did you mean" hints, custom error formats, or upgrading errortools 0.4 code.
+  Trigger on: MainResult, MainError, ExitResult, Exit, ResultExt,
+  .with_context(, .with_context_lazy(, .with_path(, .located(, WithContext,
+  WithPath, Located, ErrorExt, one_line(), chain(), pretty(), formatted(),
+  detach(), Detached, ManyErrors, collect_all, partition_results, Format trait,
+  OneLine, Chain, Pretty, Json, Tree, Joined, Auto, Suggest, Suggestion,
+  WithSuggestion, Then, sources() -- even
+  when only one is mentioned. See structured-error-handling for designing the
+  error types themselves.
 ---
 
 # using-errortools
 
-The runtime surface of `errortools` 0.4. Error type design (`#[source]` vs
-`#[from]`, message wording) is in `structured-error-handling`. Everything named
-here is exported from the crate root unless a module path is shown.
+The runtime surface of `errortools` 0.5. Error type design (`#[source]` vs `#[from]`, message wording) is in `structured-error-handling`. Everything named here is exported from the crate root unless a module path is shown.
+
+Values carry no strategy. The strategy is a type picked where the error is printed: `MainResult<T, E, F>`, `error.formatted::<F>()`, or `Formatted<T, F>`.
 
 | Need | Reach for |
 |---|---|
-| Report an error from `main` | `MainResult<E, F = OneLine, T = ()>` |
-| Attach a path, ID or attempt to an error | `.context(c)?` / `.with_context(\|\| c)?` (`ResultExt`) producing `WithContext<C, E>` / `WithPath<C, E>` |
-| Print a chain where you cannot return it | `FormatError`: `.one_line()`, `.chain()`, `.formatted::<F>()` |
+| Report an error from `main` | `MainResult<T, E, F = OneLine>` |
+| Report and exit with a chosen code | `exit::{Exit, ExitResult}` |
+| Attach a path, ID or attempt to an error | `.with_context(c)?` / `.with_context_lazy(\|\| c)?` / `.with_path(p)?` (`ResultExt`) producing `WithContext<C, E>` / `WithPath<P, E>` |
+| Print a chain where you cannot return it | `ErrorExt`: `.one_line()`, `.chain()`, `.pretty()`, `.formatted::<F>()` |
 | Move an error across a thread, task or channel | `.detach()` producing `Detached` |
-| Report every failure of a batch | `ManyErrors<C, E>`, `ManyErrors::collect_results` |
-| Report every failure, no per-item context | `ErrorSet<E>`, `push_error`, `.collect()` from `E` |
-| Show a recovery hint | `Suggest` + `MainResultWithSuggestion<E>` |
+| Report every failure of a batch | `ManyErrors<E, L = !>`, `collect_all` / `partition_results` (`ResultIteratorExt`) |
+| Show a recovery hint | `Suggest` + `MainResult<T, E, WithSuggestion>` |
 | House format | a tuple of strategies, or `impl Format<E>` |
 
 | Detail | File |
 |---|---|
-| Strategies, tuples, `Then`, custom `Format`, `Formatted` vs `FormattedRef`, connectors | `references/formatting.md` |
-| `WithContext` nesting, custom pair formats, inference failures | `references/with-context.md` |
+| Strategies, tuples, `Then`, separators, custom `Format`, `Formatted` | `references/formatting.md` |
+| `WithContext` nesting, paths, `Located`, choosing context types | `references/with-context.md` |
 | `ManyErrors` building, groups, render shapes, custom shapes | `references/many-errors.md` |
 | `Suggest` hints | `references/suggestions.md` |
-| 0.3 code that no longer compiles | `references/upgrading-to-0.4.md` |
+| 0.4 code that no longer compiles | `references/upgrading-to-0.5.md` |
 
 ## `main` returns `MainResult`
 
-`fn main() -> Result<(), E>` prints the error with `Debug`. `MainResult` prints
-it through a format strategy instead and exits with code 1. `?` converts any
-error `S` with `E: From<S>` in one hop, so `main` needs no `map_err` for errors
-the application error has a `#[from]` for.
+`fn main() -> Result<(), E>` prints the error with `Debug`. `MainResult` prints it through a format strategy instead and exits with code 1. `?` converts any error `S` with `E: From<S>` in one hop, so `main` needs no `map_err` for errors the application error has a `#[from]` for.
 
 ```rust
 use errortools::{MainResult, ResultExt, WithPath};
@@ -56,9 +56,9 @@ enum Error {
     Config(#[from] WithPath<&'static str, io::Error>),
 }
 
-fn main() -> MainResult<Error> {
+fn main() -> MainResult<(), Error> {
     let path = "missing.toml";
-    let _config = fs::read_to_string(path).context(path)?;
+    let _config = fs::read_to_string(path).with_path(path)?;
     Ok(())
 }
 ```
@@ -67,24 +67,46 @@ fn main() -> MainResult<Error> {
 Error: Failed to load config: missing.toml: No such file or directory (os error 2)
 ```
 
-- The second parameter picks the strategy for the whole program:
-  `MainResult<Error, Chain>` prints the indented ladder. No call site changes.
-- The third is the success type: `MainResult<Error, OneLine, ExitCode>`.
-- Async works with any runtime, because the wrappers are `Send + Sync`:
-  `#[tokio::main] async fn main() -> MainResult<Error>`.
-- Keep `exit` and `panic!` out of business logic. Return `Result` up to `main`
-  so destructors run and there is one place that reports.
+- The first parameter is the success type, as in `Result`: `MainResult<ExitCode, Error>`.
+- The third picks the strategy for the whole program: `MainResult<(), Error, Chain>` prints the indented ladder, `MainResult<(), Error, Pretty>` the std `Report` layout. No call site changes.
+- Async works with any runtime: `#[tokio::main] async fn main() -> MainResult<(), Error>`.
+- Keep `exit` and `panic!` out of business logic. Return `Result` up to `main` so destructors run and there is one place that reports.
 
-## Attaching context: `.context(..)?`
+### Exit codes: `ExitResult`
 
-A path, record ID or attempt number that callers will not `match` on belongs in
-a `WithContext`, not in a new variant. `.context(c)` pairs the error with `c`;
-`.with_context(|| c)` builds `c` only on failure (use it when `c` allocates).
-It renders `"<context>: <error>"`, and its `source()` skips the inner error, so
-chain renderers never print the error twice.
+`MainResult` always exits with 1. For other codes, implement `exit::Exit` on the error and return `exit::ExitResult<T, E, F = OneLine>`. The default `exit_code` is 1, so only variants with a special code need an arm. The crate ships no code constants; `sysexits` has them.
 
-The pair's format (`Colon` for `Display` contexts, `PathColon` for paths) is
-never written at the call site. It is inferred from where the value lands:
+```rust
+use errortools::exit::{Exit, ExitResult};
+
+impl Exit for Error {
+    fn exit_code(&self) -> u8 {
+        match self {
+            Self::Config(_) => 78, // EX_CONFIG
+        }
+    }
+}
+
+fn main() -> ExitResult<(), Error> {
+    // ...
+    Ok(())
+}
+```
+
+The process exits when the rendered `ExitError` is dropped on the main thread. Do not log an `ExitError` with `{:?}` yourself; log `e.inner()`.
+
+## Attaching context: `.with_context(..)?`
+
+A path, record ID or attempt number that callers will not `match` on belongs in a `WithContext`, not in a new variant. `ResultExt` adds to every `Result<T, E: Error>`:
+
+| Call | Produces | Use when |
+|---|---|---|
+| `.with_context(c)` | `WithContext<C, E>` | `c` is cheap (`&str`, a number, a copied ID) |
+| `.with_context_lazy(\|\| c)` | `WithContext<C, E>` | building `c` allocates; it runs only on failure |
+| `.with_path(p)` | `WithPath<P, E>` | the context is a `Path`/`PathBuf`, which has no `Display` |
+| `.located()` | `Located<E>` | tag the caller's `file:line:column` |
+
+`C` is any `Display`. `WithContext`'s `Display` is the context only and its `source()` is the wrapped error, so the context is its own level in every rendering: `one_line()` prints `"<context>: <error>"` and `chain()` puts the error one rung below.
 
 ```rust
 #[derive(Debug, thiserror::Error)]
@@ -97,28 +119,22 @@ enum Error {
     OpenOutput(#[source] WithPath<PathBuf, io::Error>),
 }
 
-let i = File::open(input).with_context(|| input.to_owned())?;
-let o = File::open(output).with_context(|| output.to_owned()).map_err(Error::OpenOutput)?;
+let i = File::open(input).with_path(input.to_owned())?;
+let o = File::open(output).with_path(output.to_owned()).map_err(Error::OpenOutput)?;
 ```
 
 ```text
 Failed to open input: in.txt: No such file or directory (os error 2)
 ```
 
-Use `WithPath<C, E>` whenever the context is a `Path`/`PathBuf`: they have no
-`Display`, and `WithPath` renders them with `Path::display`. If `.context(..)?`
-fails with "type annotations needed" or "`From<WithContext<..>>` is not
-implemented", see `references/with-context.md`.
+`with_path` takes any `P: AsRef<Path>`, so a borrowed `&Path` works when the error does not outlive it. Nesting and the choice of context type are in `references/with-context.md`.
 
 ## Logging where you cannot return
 
-Inside a retry loop or an event handler the error cannot propagate. Render it
-with `FormatError` (implemented for every `Error`, including `dyn Error`)
-instead of walking `source()` by hand, and only there: an error that can be
-returned should be.
+Inside a retry loop or an event handler the error cannot propagate. Render it with `ErrorExt` (implemented for every `Error`, including `dyn Error`) instead of walking `source()` by hand, and only there: an error that can be returned should be.
 
 ```rust
-use errortools::FormatError;
+use errortools::ErrorExt;
 
 if let Err(e) = do_thing() {
     tracing::error!("do_thing failed: {}", e.one_line()); // a: b: c
@@ -126,14 +142,11 @@ if let Err(e) = do_thing() {
 }
 ```
 
-These borrow the error (`FormattedRef`), so the error stays usable afterwards.
+These borrow the error, so it stays usable afterwards. `ErrorExt` also has `root_cause()`, `find_source::<T>()` and `contains::<T>()` for inspecting a chain; these need a sized `'static` error (not `dyn Error` behind a borrow).
 
 ## Crossing a thread, task or channel: `Detached`
 
-A typed error is often not `Send`, not `Clone`, or not `'static`. `detach()`
-snapshots the `Display` text of every level into a `Detached`, which is
-`Send + Sync + 'static + Clone` and is itself an `Error` with the same chain,
-so it renders identically and fits a `#[source]` field.
+A typed error is often not `Send`, not `Clone`, or not `'static`. `detach()` snapshots the `Display` text of every level into a `Detached`, which is `Send + Sync + 'static + Clone` and is itself an `Error` with the same chain, so it renders identically and fits a `#[source]` field.
 
 ```rust
 #[derive(Debug, thiserror::Error)]
@@ -152,68 +165,57 @@ worker.await.map_err(Error::Join)?.map_err(Error::Worker)?;
 Error: Worker failed: Failed to parse job: invalid digit found in string
 ```
 
-The snapshot keeps text only, so the receiver cannot `match` on variants. When
-the error type is already `Send + 'static`, send it as is and keep the types.
-`Detached::new(msg).with_source(..)` rebuilds a chain from messages (for
-example one received over the wire); `.message()` and `.cause()` read it back.
+The snapshot keeps text only, so the receiver cannot `match` on variants. When the error type is already `Send + 'static`, send it as is and keep the types. `.message()` and `.cause()` read a snapshot back. `Detached` has no public constructor; it only comes from `detach()`.
 
 ## Batches: `ManyErrors`
 
-Do not stop at the first failure of independent items and do not skip failures.
-`collect_results` takes `(context, Result)` pairs and returns every `Ok` value
-or the aggregate of every failure. It fits `join_all` output or a drained
-`JoinSet`.
+Do not stop at the first failure of independent items and do not skip failures. `collect_all` (`ResultIteratorExt`) consumes an iterator of `Result`s and returns every `Ok` value or every error. Tag each item with `with_context` first, so the leaves say which item failed.
 
 ```rust
+use errortools::{ErrorExt, ManyErrors, ResultExt, ResultIteratorExt, Tree, WithContext};
+
 #[derive(Debug, thiserror::Error)]
 enum Error {
     // No #[source]: an aggregate has no single cause. Render it in the message.
-    #[error("Deploy failed:\n{}", .0.tree())]
-    Deploy(ManyErrors<&'static str, DeployError>),
+    #[error("Deploy failed:\n{}", .0.formatted::<Tree>())]
+    Deploy(ManyErrors<WithContext<&'static str, DeployError>>),
 }
 
 fn deploy_all(hosts: &[&'static str]) -> Result<Vec<u32>, Error> {
-    ManyErrors::collect_results(hosts.iter().map(|&h| (h, deploy(h)))).map_err(Error::Deploy)
+    hosts
+        .iter()
+        .map(|&h| deploy(h).with_context(h))
+        .collect_all()
+        .map_err(Error::Deploy)
 }
 ```
 
 ```text
 Deploy failed:
 2 errors:
-├─ i-0b2: Failed to upload artifact
-│  └─ disk full
+├─ i-0b2: Failed to upload artifact: disk full
 └─ i-0c3: Connection refused
 ```
 
-When there are no `Ok` values to keep, collect the pairs and call
-`.into_result(())`. Shapes (`tree`, `list`, `bullets`, `one_line`), groups and
-merging are in `references/many-errors.md`.
+`partition_results()` returns `(oks, errors)` when the successes are kept either way. Shapes (`Tree`, `List`, `Bullets`, `Joined`), groups and building by hand are in `references/many-errors.md`.
 
 ## Choosing a format
 
 | Output | Strategy |
 |---|---|
 | CLI default, structured logs | `OneLine`: `a: b: c`, one greppable line |
-| Interactive terminal, deep chains | `Chain` (`Chain<Ascii>` without box glyphs) |
-| Error plus hint | `MainResultWithSuggestion<E>` / `WithSuggestion<F, Sep>` |
-| Aggregate | `tree()` multi-line, `one_line()` single line |
+| Interactive terminal, deep chains | `Chain` (`Chain<Ascii>` without box glyphs, `Chain<Auto>` to pick by terminal) |
+| Same layout as std `Report::pretty(true)` | `Pretty` |
+| Error plus hint | `WithSuggestion<F = OneLine, S = NewLine>` |
+| Aggregate | `Tree` multi-line, `Joined` single line (also its `Display`) |
 | House style | a tuple such as `(Chain, Then<NewLine, Suggestion>)`, or `impl Format<E>` |
 
-Define a house format once as a `type` alias and name it in `MainResult` and
-`formatted::<F>()`, so the style changes in one place.
+Define a house format once as a `type` alias and name it in `MainResult` and `formatted::<F>()`, so the style changes in one place.
 
 ## Pitfalls
 
-- Printing a source inside its parent's message (`#[error("Read failed: {0}")]`
-  with `#[source]`) prints it twice under every strategy.
-- `{e}` on any error prints the top message only. Use `.one_line()` or
-  `.chain()` when the chain is wanted.
-- On a concrete `ManyErrors`, `.one_line()` and `.chain()` render every child.
-  Behind `dyn Error` or as a `#[source]` it shows a one-line summary without
-  the children's sources, so embed it in the variant message as above.
-- `ColonChar` / `ColonSpace` are separators; `with_context::Colon` is the pair
-  strategy. They are not interchangeable.
-- An unsupported strategy and value pair fails where the wrapper is displayed,
-  with a message such as "the strategy `X` cannot format `Y`" or "`Y` has no
-  suggestion to render". Fix the strategy or add the missing impl; do not
-  reach for `to_string()` workarounds.
+- Printing a source inside its parent's message (`#[error("Read failed: {0}")]` with `#[source]`) prints it twice under every strategy.
+- `{e}` on any error prints the top message only. On a `WithContext` that is the context alone. Use `.one_line()` or `.chain()` when the chain is wanted.
+- `ManyErrors::source()` is `None`. Behind `dyn Error` or as a `#[source]`, a chain renderer shows only its one-line `Joined` summary, never the multi-line `Tree`. Embed it in the variant message as above when a terminal should see the tree.
+- `ColonSpace` and friends are separators (`Sep`), not error strategies. `OneLine<SemicolonSpace>` joins levels with `"; "`.
+- An unsupported strategy and value pair fails where the error is formatted, with a message such as "`Y` has no suggestion to render". Fix the strategy or add the missing impl; do not reach for `to_string()` workarounds.
