@@ -87,7 +87,7 @@ Read these first: the compiler does not flag them.
 | `Chain<C>` | `Chain<G>` |
 | `Connectors` (`LAST`, `GAP`) | removed; implement `Glyphs` and return a `GlyphSet` (`last`, `gap`) |
 | `TreeConnectors` (`BRANCH`, `VERT`) | removed; `GlyphSet` fields `branch`, `pipe` |
-| `Unicode`, `Ascii` and their `BRANCH`, `VERT`, `LAST`, `GAP` consts | `Unicode`, `Ascii` (now `Glyphs`); read the glyphs with `Unicode::get()` |
+| `Unicode`, `Ascii` and their `BRANCH`, `VERT`, `LAST`, `GAP` consts | `Unicode`, `Ascii` (now `Glyphs`); read the glyphs with `Unicode::get()` (needs `use errortools::Glyphs`) |
 | `indent` module, `indent::indented`, `indent::Repeat` | removed |
 | `MainResult<E, F, T>` | `MainResult<T, E, F>` |
 | `MainResult<E>` | `MainResult<(), E>` |
@@ -117,7 +117,7 @@ Read these first: the compiler does not flag them.
 | `with_context::ContextField`, `ErrorField`, `ContextPath` | removed |
 | `many_errors` module, `many_errors::strategy` module | private; use the crate-root exports |
 | `many_errors::{Ascii, Unicode, Connectors, TreeConnectors}` | `Ascii`, `Unicode` and `Glyphs` at the crate root |
-| `ManyErrors<C, E>` | `ManyErrors<WithContext<C, E>>` |
+| `ManyErrors<C, E>` | `ManyErrors<WithContext<C, E>>`; with groups, name the label type too: `ManyErrors<WithContext<C, E>, C>` |
 | `ManyErrors<C, E, GC>` | `ManyErrors<WithContext<C, E>, GC>` |
 | `ManyErrors<C, E, GC, F, GF>` | `ManyErrors<WithContext<C, E>, GC>`; pick the strategy where you render |
 | `ManyErrors::{None, One, Many}` variants | removed; use `is_empty()`, `nodes()`, `leaves()` |
