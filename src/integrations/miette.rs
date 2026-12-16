@@ -1,6 +1,6 @@
 //! `miette` 7 [`Diagnostic`] impls, behind the `miette7` feature.
 //!
-//! [`WithContext`] forwards `code`, `help`, `url` and `severity` to its inner error:
+//! [`WithContext`] forwards `code`, `help`, `url`, `severity`, `labels`, `source_code` and `related` to its inner error. It does not forward `diagnostic_source`: miette walks `source()`, which already yields the inner error.
 //!
 //! ```
 //! use core::fmt;
@@ -30,16 +30,17 @@
 //! assert_eq!(help.as_deref(), Some("check the config file"));
 //! ```
 //!
-//! [`ManyErrors`] lists its leaves, nested groups included, as `related` diagnostics.
+//! [`ManyErrors`] lists its leaves, nested groups included, as `related` diagnostics. Its `Display` header is the `Joined` line, so miette prints each leaf twice: once in the header and once as a related diagnostic. Group labels show only in the header.
 
 use core::fmt::{Debug, Display};
 use std::error::Error;
 
-use miette::{Diagnostic, Severity};
+use miette::{Diagnostic, LabeledSpan, Severity, SourceCode};
 
 use crate::{ManyErrors, WithContext};
 
-/// Forwards `code`, `help`, `url` and `severity` to `error`.
+/// Forwards `code`, `help`, `url`, `severity`, `labels`, `source_code` and
+/// `related` to `error`. `diagnostic_source` is not forwarded.
 impl<C: Display + Debug, E: Diagnostic + 'static> Diagnostic for WithContext<C, E> {
     fn code<'a>(&'a self) -> Option<Box<dyn Display + 'a>> {
         self.error.code()
@@ -56,9 +57,23 @@ impl<C: Display + Debug, E: Diagnostic + 'static> Diagnostic for WithContext<C, 
     fn url<'a>(&'a self) -> Option<Box<dyn Display + 'a>> {
         self.error.url()
     }
+
+    fn labels(&self) -> Option<Box<dyn Iterator<Item = LabeledSpan> + '_>> {
+        self.error.labels()
+    }
+
+    fn source_code(&self) -> Option<&dyn SourceCode> {
+        self.error.source_code()
+    }
+
+    fn related<'a>(&'a self) -> Option<Box<dyn Iterator<Item = &'a dyn Diagnostic> + 'a>> {
+        self.error.related()
+    }
 }
 
-/// Yields every leaf, depth first, from `related`; `None` when there are no leaves.
+/// Yields every leaf, depth first, from `related`; `None` when there are no
+/// leaves. The `Display` header also lists every leaf, so miette prints each
+/// leaf twice, and group labels show only in the header.
 impl<E: Error + Diagnostic + 'static, L: Display + Debug> Diagnostic for ManyErrors<E, L> {
     fn related<'a>(&'a self) -> Option<Box<dyn Iterator<Item = &'a dyn Diagnostic> + 'a>> {
         if self.is_empty() {

@@ -3,11 +3,13 @@
 use core::fmt;
 
 use errortools::{ManyErrors, WithContext};
-use miette::Diagnostic;
+use miette::{Diagnostic, LabeledSpan, SourceCode};
 
 const HELP: &str = "check the config file";
+const SOURCE: &str = "port = eighty";
+const LABEL: &str = "expected a number";
 
-/// Test error that carries a help message.
+/// Test error that carries a help message, a label and source code.
 #[derive(Debug)]
 struct Helpful;
 
@@ -23,17 +25,39 @@ impl Diagnostic for Helpful {
     fn help<'a>(&'a self) -> Option<Box<dyn fmt::Display + 'a>> {
         Some(Box::new(HELP))
     }
+
+    fn labels(&self) -> Option<Box<dyn Iterator<Item = LabeledSpan> + '_>> {
+        Some(Box::new(core::iter::once(LabeledSpan::at(7..13, LABEL))))
+    }
+
+    fn source_code(&self) -> Option<&dyn SourceCode> {
+        Some(&SOURCE)
+    }
 }
 
 /// 1. Wrap a diagnostic with a context.
 /// 2. Expect the help of the inner diagnostic.
+/// 3. Expect the label of the inner diagnostic.
+/// 4. Expect the source code of the inner diagnostic.
 #[test]
-fn miette_help_forwards() {
+fn miette_wrapped_diagnostic_forwards() {
     let error = WithContext::new("loading", Helpful);
 
     let help = error.help().map(|help| help.to_string());
+    let labels: Vec<Option<String>> = error
+        .labels()
+        .into_iter()
+        .flatten()
+        .map(|label| label.label().map(str::to_owned))
+        .collect();
+    let source = error
+        .source_code()
+        .and_then(|source| source.read_span(&(0..SOURCE.len()).into(), 0, 0).ok())
+        .map(|contents| String::from_utf8_lossy(contents.data()).into_owned());
 
     assert_eq!(help.as_deref(), Some(HELP));
+    assert_eq!(labels, [Some(LABEL.to_owned())]);
+    assert_eq!(source.as_deref(), Some(SOURCE));
 }
 
 /// Test error with a given message.
