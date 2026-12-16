@@ -41,7 +41,8 @@ The model change: values no longer carry a strategy. Wrappers lost their `F` par
 | `From<(C, E)> for WithContext`, `(c, e).into()` | `WithContext::new(c, e)` |
 | `DisplaySwapDebug` | removed; `MainError<E, F>` renders through `F` |
 | `sources(&e)` on any error | `sources` takes `&(dyn Error + 'static)` and yields `'static` items for downcasting; for `?Sized` or borrowed errors use `errortools::walk(error: &(dyn Error + 'a))` |
-| `map_err(f)`, `map_context(f)` | `map(f)`, `map_labels(f)` |
+| `map_err(f)` (maps the error inside each leaf) | `map(\|e\| WithContext::new(e.context, f(e.error)))` |
+| `map_context(f)` (maps each leaf context) | `map(\|e\| WithContext::new(f(e.context), e.error))`; `map_labels(f)` maps group labels, which 0.4 could not map |
 | `with_formats::<F, GF>()` | removed; pick the shape at the print site |
 | `errs.tree()`, `errs.chain()` | `errs.formatted::<Tree>()` |
 | `errs.list()`, `errs.bullets()` | `errs.formatted::<List>()`, `errs.formatted::<Bullets>()` |
