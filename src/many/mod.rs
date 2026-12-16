@@ -2,12 +2,16 @@
 
 mod collect;
 mod node;
+mod strategy;
 
 use alloc::{vec, vec::Vec};
-use core::{fmt, iter, slice};
+use core::{error::Error, fmt, iter, slice};
 
 pub use collect::ResultIteratorExt;
 pub use node::Node;
+pub use strategy::{Bullets, Joined, List, Tree};
+
+use crate::compose::isolated;
 
 /// A tree of errors: leaves, and groups labelled by `L`.
 ///
@@ -295,6 +299,40 @@ impl<E: fmt::Debug, L: fmt::Debug> fmt::Debug for ManyErrors<E, L> {
         f.debug_list().entries(&self.0).finish()
     }
 }
+
+/// Writes the [`Joined`] summary of all leaves.
+///
+/// ```
+/// use std::io;
+///
+/// use errortools::ManyErrors;
+///
+/// let mut errors = ManyErrors::default();
+/// errors.push(io::Error::other("disk full"));
+/// errors.push_group("config", ManyErrors::from_iter([io::Error::other("missing key")]));
+///
+/// assert_eq!(errors.to_string(), "2 errors: disk full; config: missing key");
+/// ```
+impl<E: Error, L: fmt::Display> fmt::Display for ManyErrors<E, L> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        isolated::<Self, Joined>(self, f)
+    }
+}
+
+/// Has no [`source`](Error::source): the leaves are reached through
+/// [`leaves`](ManyErrors::leaves) or [`nodes`](ManyErrors::nodes).
+///
+/// ```
+/// use std::{error::Error, io};
+///
+/// use errortools::{ErrorExt, ManyErrors, Tree};
+///
+/// let errors: ManyErrors<io::Error> = ManyErrors::from_iter([io::Error::other("x")]);
+///
+/// assert!(errors.source().is_none());
+/// assert_eq!(errors.formatted::<Tree>().to_string(), "1 error:\n└─ x");
+/// ```
+impl<E: Error, L: fmt::Display + fmt::Debug> Error for ManyErrors<E, L> {}
 
 impl<E, L> FromIterator<E> for ManyErrors<E, L> {
     fn from_iter<I: IntoIterator<Item = E>>(errors: I) -> Self {

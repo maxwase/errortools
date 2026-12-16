@@ -19,6 +19,8 @@ pub use compose::{
 };
 pub use ext::ErrorExt;
 #[cfg(feature = "alloc")]
+pub use many::{Bullets, Joined, List, Tree};
+#[cfg(feature = "alloc")]
 pub use many::{ManyErrors, Node, ResultIteratorExt};
 pub use sources::sources;
 #[cfg(feature = "std")]

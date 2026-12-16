@@ -3,7 +3,9 @@
 
 mod common;
 
-use errortools::{ManyErrors, Node, ResultIteratorExt};
+use errortools::{
+    Ascii, Bullets, ErrorExt, Joined, List, ManyErrors, Node, ResultIteratorExt, Tree, Unicode,
+};
 
 use common::{Msg, msg};
 
@@ -95,7 +97,7 @@ fn partition_results_splits() {
 /// 1. Push leaf "a".
 /// 2. Push a group with leaf "b" and a nested group with leaf "c".
 /// 3. Push leaf "d".
-/// 4. Expect the leaves `["a", "b", "c", "d"]`.
+/// 4. Expect the leaves `["a", "b", "c", "d"]` and `len()` 4.
 #[test]
 fn leaves_depth_first_order() {
     let mut inner = flat(&["b"]);
@@ -106,6 +108,7 @@ fn leaves_depth_first_order() {
     errors.push(msg(&["d"]));
 
     assert_eq!(leaf_texts(&errors), ["a", "b", "c", "d"]);
+    assert_eq!(errors.len(), 4);
 }
 
 /// 1. Call `into_result` on an empty collection and expect `Ok`.
@@ -124,3 +127,157 @@ static_assertions::assert_impl_all!(
 static_assertions::assert_impl_all!(
     Node<std::fmt::Error>: Clone, PartialEq, Eq, std::hash::Hash, std::fmt::Debug
 );
+
+/// Renders `errors` with `Tree`, `List` and `Bullets`, each paired with its name.
+fn render_multi_line<L: std::fmt::Display + std::fmt::Debug>(
+    errors: &ManyErrors<Msg, L>,
+) -> [(&'static str, String); 3] {
+    [
+        ("tree", errors.formatted::<Tree>().to_string()),
+        ("list", errors.formatted::<List>().to_string()),
+        ("bullets", errors.formatted::<Bullets>().to_string()),
+    ]
+}
+
+/// 1. Push leaves `"first\r\nsecond"` and `"other"`.
+/// 2. Render with `Tree`, `List` and `Bullets` and expect no `\r`.
+/// 3. Render with `Joined` and expect the escaped `\r\n`.
+#[test]
+fn crlf_leaf_breaks_line_or_escapes() {
+    let errors = flat(&["first\r\nsecond", "other"]);
+
+    for (name, rendered) in render_multi_line(&errors) {
+        assert!(!rendered.contains('\r'), "Test case: {name}: {rendered:?}");
+    }
+    assert_eq!(
+        errors.formatted::<Joined>().to_string(),
+        r"2 errors: first\r\nsecond; other"
+    );
+}
+
+/// 1. Render a nested collection through `Display` and `Tree` with width, fill and alternate flags.
+/// 2. Expect the same text as without flags.
+#[test]
+fn formatter_flags_ignored() {
+    let mut errors = flat(&["a"]);
+    errors.push_group("g", flat(&["b", "c"]));
+    let tree = errors.formatted::<Tree>();
+
+    assert_eq!(format!("{errors:-^60}"), errors.to_string());
+    assert_eq!(format!("{tree:>60}"), tree.to_string());
+    assert_eq!(format!("{tree:#}"), tree.to_string());
+}
+
+/// 1. Push a group with an empty label and two leaves, and one with an empty label and one leaf.
+/// 2. Render with every strategy.
+/// 3. Expect no space or `: ` where the label would be.
+#[test]
+fn empty_label_leaves_no_separator() {
+    let mut errors = ManyErrors::default();
+    errors.push_group("", flat(&["a", "b"]));
+    errors.push_group("", flat(&["c"]));
+
+    assert_eq!(errors.to_string(), "3 errors: (2 errors: a; b); c");
+    assert_eq!(
+        errors.formatted::<Tree>().to_string(),
+        "3 errors:\n├─ (2 errors):\n│  ├─ a\n│  └─ b\n└─ c"
+    );
+    assert_eq!(
+        errors.formatted::<List>().to_string(),
+        "3 errors:\n1. (2 errors):\n   1. a\n   2. b\n2. c"
+    );
+    assert_eq!(
+        errors.formatted::<Bullets>().to_string(),
+        "3 errors:\n  • (2 errors):\n    • a\n    • b\n  • c"
+    );
+}
+
+/// 1. Push a group labelled `"top\nlabel"` with two leaves, then a leaf.
+/// 2. Render with every multi-line strategy and expect the label's second line under its first character.
+/// 3. Render with `Joined` and expect the label escaped.
+#[test]
+fn multi_line_label_aligns_or_escapes() {
+    struct TestCase {
+        name: &'static str,
+        rendered: String,
+        expected: &'static str,
+    }
+
+    let mut errors = ManyErrors::default();
+    errors.push_group("top\nlabel", flat(&["a", "b"]));
+    errors.push(msg(&["c"]));
+
+    let test_cases = [
+        TestCase {
+            name: "tree",
+            rendered: errors.formatted::<Tree>().to_string(),
+            expected: "3 errors:\n├─ top\n│  label (2 errors):\n│  ├─ a\n│  └─ b\n└─ c",
+        },
+        TestCase {
+            name: "list",
+            rendered: errors.formatted::<List>().to_string(),
+            expected: "3 errors:\n1. top\n   label (2 errors):\n   1. a\n   2. b\n2. c",
+        },
+        TestCase {
+            name: "bullets",
+            rendered: errors.formatted::<Bullets>().to_string(),
+            expected: "3 errors:\n  • top\n    label (2 errors):\n    • a\n    • b\n  • c",
+        },
+        TestCase {
+            name: "joined",
+            rendered: errors.formatted::<Joined>().to_string(),
+            expected: r"3 errors: top\nlabel (2 errors: a; b); c",
+        },
+    ];
+
+    for test_case in test_cases {
+        assert_eq!(
+            test_case.rendered, test_case.expected,
+            "Test case: {}",
+            test_case.name
+        );
+    }
+}
+
+/// 1. Push ten leaves, then a leaf `"l1\nl2"`.
+/// 2. Render with `List`.
+/// 3. Expect `l2` under the text after `11. `.
+#[test]
+fn list_aligns_after_wide_marker() {
+    let mut errors = flat(&["k"; 10]);
+    errors.push(msg(&["l1\nl2"]));
+
+    let rendered = errors.formatted::<List>().to_string();
+
+    assert!(
+        rendered.ends_with("\n10. k\n11. l1\n    l2"),
+        "{rendered:?}"
+    );
+}
+
+/// 1. Push a group `"outer"` holding only a group `"inner"` with two leaves.
+/// 2. Render with `Tree` and `Joined`.
+/// 3. Expect `outer: ` inline before the inner group.
+#[test]
+fn single_child_group_inlines_nested_group() {
+    let mut outer = ManyErrors::default();
+    outer.push_group("inner", flat(&["a", "b"]));
+    let mut errors = ManyErrors::default();
+    errors.push_group("outer", outer);
+
+    assert_eq!(
+        errors.formatted::<Tree>().to_string(),
+        "2 errors:\n└─ outer: inner (2 errors):\n   ├─ a\n   └─ b"
+    );
+    assert_eq!(
+        errors.to_string(),
+        "2 errors: outer: inner (2 errors: a; b)"
+    );
+}
+
+/// Format `Tree<Ascii>` and the default `Tree` with `Debug` and expect the glyph type.
+#[test]
+fn tree_debug_names_glyphs() {
+    assert_eq!(format!("{:?}", Tree::<Ascii>::default()), "Tree(Ascii)");
+    assert_eq!(format!("{:?}", Tree::<Unicode>::default()), "Tree(Unicode)");
+}
