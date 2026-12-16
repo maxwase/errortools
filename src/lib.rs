@@ -7,6 +7,8 @@ extern crate alloc;
 
 mod compose;
 mod ext;
+#[cfg(feature = "serde")]
+mod serde;
 mod sources;
 mod strategy;
 
@@ -17,4 +19,6 @@ pub use ext::ErrorExt;
 pub use sources::sources;
 #[cfg(feature = "std")]
 pub use strategy::Auto;
+#[cfg(feature = "json")]
+pub use strategy::Json;
 pub use strategy::{Ascii, Chain, GlyphSet, Glyphs, OneLine, Pretty, Unicode};

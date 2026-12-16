@@ -1,0 +1,5 @@
+---
+source: tests/golden.rs
+expression: rendered
+---
+{"error":"top line1\nline2","error.sources":["mid\n\nafter blank","root"]}

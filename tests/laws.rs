@@ -105,3 +105,22 @@ proptest! {
         prop_assert!(rendered.split('\n').all(|line| !line.ends_with('\r')), "{rendered:?}");
     }
 }
+
+#[cfg(feature = "json")]
+proptest! {
+    /// 1. Render a generated chain with `Json`.
+    /// 2. Parse the output as JSON.
+    /// 3. Expect `error` to be the first message and `error.sources` the rest.
+    #[test]
+    fn law_json_roundtrips(chain in chains()) {
+        let rendered = owned(&chain).formatted::<errortools::Json>().to_string();
+        let parsed = serde_json::from_str::<serde_json::Value>(&rendered)?;
+        let Some((top, rest)) = chain.split_first() else {
+            return Err(TestCaseError::fail("empty chain"));
+        };
+
+        prop_assert_eq!(&parsed["error"], &serde_json::json!(top), "{}", rendered);
+        prop_assert_eq!(&parsed["error.sources"], &serde_json::json!(rest), "{}", rendered);
+        prop_assert!(!rendered.contains('\n'), "{}", rendered);
+    }
+}

@@ -34,3 +34,15 @@ fn chain_multi_line_strategies() {
         golden(&format!("{name}.pretty"), error.pretty().to_string());
     }
 }
+
+/// Render every chain fixture with `Json` and compare it to its snapshot.
+#[cfg(feature = "json")]
+#[test]
+fn chain_json() {
+    for (name, error) in chain_fixtures() {
+        golden(
+            &format!("{name}.json"),
+            error.formatted::<errortools::Json>().to_string(),
+        );
+    }
+}
