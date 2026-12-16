@@ -395,7 +395,7 @@ eprintln!("{}", (*report).one_line());
 let io_error = errortools::sources(&*report).find_map(|e| e.downcast_ref::<io::Error>());
 ```
 
-The explicit `*` matters for `chain()`: `anyhow::Error` and `eyre::Report` have an inherent `chain()` method that returns an iterator.
+The explicit `*` matters for `chain()`: `anyhow::Error` and `eyre::Report` have an inherent `chain()` method that returns an iterator. With the `miette7` feature, `WithContext` and `ManyErrors` implement `miette::Diagnostic`.
 
 ## Compared to std `Report`
 
@@ -429,6 +429,7 @@ The crate never writes ANSI escape codes.
 | `alloc` | via `std` | `ManyErrors` and its layouts, `ResultIteratorExt`, `erase`. |
 | `serde` | no | `ErrorExt::serialize_chain`, and `Serialize` and `Deserialize` for `ManyErrors` and `Node` (with `alloc`). |
 | `json` | no | The `Json` strategy. Implies `serde` and `alloc`. |
+| `miette7` | no | `miette::Diagnostic` for `WithContext` and `ManyErrors`. Implies `std`. |
 
 With no features, the crate is `no_std` and keeps the chain strategies (`OneLine`, `Chain`, `Pretty`, `Suggestion`), `ErrorExt`, `WithContext`, `ResultExt` and `Suggest`. The `ManyErrors` strategies (`Tree`, `List`, `Bullets`, `Joined`) need `alloc`.
 

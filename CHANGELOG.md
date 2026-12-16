@@ -57,6 +57,7 @@ Read these first: the compiler does not flag them.
 - `inner` and `into_inner` on `Formatted`, `MainError` and `DisplayPath`; `DisplayPath::new`.
 - `Suggest` for `WithContext`, forwarding to the wrapped error.
 - `#[diagnostic::on_unimplemented]` messages on `Format`, `Sep`, `Glyphs` and `Suggest`.
+- `miette::Diagnostic` for `WithContext` and `ManyErrors` (feature `miette7`).
 - `Serialize` and `Deserialize` for `ManyErrors` and `Node` (feature `serde`).
 - Examples `cli`, `library`, `service` and `custom_strategy`. A test checks that the README shows their exact code and output.
 
