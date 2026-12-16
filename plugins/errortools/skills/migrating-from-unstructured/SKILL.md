@@ -150,7 +150,7 @@ let val = map.get(key).ok_or(Error::MissingKey(key))?;
 ## Step 8: swallowed failures
 
 - `let _ = process(item);` in a loop, or `filter_map(Result::ok)`: collect with `collect_all` or `partition_results` into a `ManyErrors` (`using-errortools`, "Batches").
-- `e.to_string()` sent through a channel, or `anyhow::Error` returned from a spawned task because the real error is not `Send`: send `e.detach()` (`using-errortools`, "Crossing a thread, task or channel").
+- `e.to_string()` sent through a channel, or `anyhow::Error` returned from a spawned task because the real error is not `Send`: send the typed error, or an owned copy from the `serde-error` crate (`using-errortools`, "Crossing a thread, task or channel").
 
 ## Tests
 

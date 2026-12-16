@@ -47,7 +47,7 @@ Read these first: the compiler does not flag them.
 - `exit::{Exit, ExitResult, ExitError}`: return an error from `main` with your own exit code.
 - `ErrorExt::{pretty, find_source}`.
 - `ResultExt::{with_path, located, erase, unwrap_chain, expect_chain}` and `Located<E>`.
-- `ManyErrors::{check, nodes, leaves, map, map_labels, detach_each}` and `ResultIteratorExt::{collect_all, partition_results}`.
+- `ManyErrors::{check, nodes, leaves, map, map_labels}` and `ResultIteratorExt::{collect_all, partition_results}`.
 - `Sep`, `SemicolonSpace`.
 - `walk`: iterates over a chain like `sources`, for errors that are `?Sized` or not `'static`.
 - `miette::Diagnostic` for `WithContext` and `ManyErrors` (feature `miette7`).
@@ -55,7 +55,7 @@ Read these first: the compiler does not flag them.
 
 ### Removed
 
-- **Breaking:** `Lit`, `ColonChar`, `Connectors`, `TreeConnectors`, `ErrorSet`, `Subgroup`, `ContextField`, `ErrorField`, `ContextPath`, `Colon`, `PathColon`, `DisplaySwapDebug`, `MainResultWithSuggestion`, `Display` for `MainError`, `Display` and `Error` for `Node` and `Subgroup`, `ManyErrors::into_group`, `push_some`, `err`, `map_err`, `map_context`, the `Add` and `AddAssign` impls on `ManyErrors`, `From<(C, E)>` for `WithContext`, `From<(C, Result<T, E>)>` for `ManyErrors`, `ErrorCount`, `LeafChain`, `NO_ERRORS`, `FormattedRef`, `Detached::new`, `Detached::with_source`, the `indent` module with `indented` and `Repeat`, the `HEADER` parameter of `Tree`, and every `with_formats` and `with_format` method.
+- **Breaking:** `Lit`, `ColonChar`, `Connectors`, `TreeConnectors`, `ErrorSet`, `Subgroup`, `ContextField`, `ErrorField`, `ContextPath`, `Colon`, `PathColon`, `DisplaySwapDebug`, `MainResultWithSuggestion`, `Display` for `MainError`, `Display` and `Error` for `Node` and `Subgroup`, `ManyErrors::into_group`, `push_some`, `err`, `map_err`, `map_context`, the `Add` and `AddAssign` impls on `ManyErrors`, `From<(C, E)>` for `WithContext`, `From<(C, Result<T, E>)>` for `ManyErrors`, `ErrorCount`, `LeafChain`, `NO_ERRORS`, `FormattedRef`, `Detached` with `FormatError::detach` and `ManyErrors::detach`, the `indent` module with `indented` and `Repeat`, the `HEADER` parameter of `Tree`, and every `with_formats` and `with_format` method.
 
 ### Upgrade table
 
@@ -69,7 +69,7 @@ Read these first: the compiler does not flag them.
 | `FormatError::chain()` | `ErrorExt::chain()` |
 | `FormatError::suggestion()` | `error.formatted::<Suggestion>()` |
 | `FormatError::formatted::<F>()` | `ErrorExt::formatted::<F>()` |
-| `FormatError::detach()` | `ErrorExt::detach()` |
+| `FormatError::detach()` | removed; `serde_error::Error::new(&e)` from the `serde-error` crate for an owned, `Clone + Send + Sync` copy of the chain, or `Arc<E>` for a cheap `Clone` |
 | `Formatted<E, F>`, `new`, `inner`, `into_inner` | `Formatted<T, F>`, same methods |
 | `FormattedRef<'a, E, F>`, `FormattedRef::new` | removed; the `ErrorExt` renderers return `impl Display + Debug`. In a signature, write `impl Display + '_`, or own the value with `Formatted<E, F>` |
 | `OneLine` | `OneLine` (`OneLine<S = ColonSpace>`) |
@@ -77,8 +77,7 @@ Read these first: the compiler does not flag them.
 | `Connectors` (`LAST`, `GAP`) | removed; implement `Glyphs` and return a `GlyphSet` (`last`, `gap`) |
 | `TreeConnectors` (`BRANCH`, `VERT`) | removed; `GlyphSet` fields `branch`, `pipe` |
 | `Unicode`, `Ascii` | `Unicode`, `Ascii` (now `Glyphs`) |
-| `Detached`, `message`, `cause` | `Detached`, same methods |
-| `Detached::new`, `Detached::with_source` | removed; use `error.detach()` |
+| `Detached`, `message`, `cause`, `Detached::new`, `Detached::with_source` | removed; see `FormatError::detach()` |
 | `indent` module, `indent::indented`, `indent::Repeat` | removed |
 | `MainResult<E, F, T>` | `MainResult<T, E, F>` |
 | `MainResult<E>` | `MainResult<(), E>` |
@@ -114,7 +113,7 @@ Read these first: the compiler does not flag them.
 | `list()` | `formatted::<List>()` |
 | `bullets()` | `formatted::<Bullets>()` |
 | `one_line()` | `one_line()`, `to_string()` or `formatted::<Joined>()` |
-| `detach()` | `detach()`; `detach_each()` keeps the structure |
+| `detach()` | removed; `errors.map(\|e\| serde_error::Error::new(&e))` keeps the structure |
 | `formatted::<F>()` (inherent) | `ErrorExt::formatted::<F>()` |
 | `a + b` (`Add<ManyErrors>`), `a += b` | removed; `b.into_iter().for_each(\|node\| a.push_node(node))` for a flat merge, or `a.push_group(label, b)` to keep a label |
 | `a + (c, e)`, `a += (c, e)` | removed; `a.push(WithContext::new(c, e))` |

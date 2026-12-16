@@ -26,7 +26,7 @@
 //! | Feature | Default | Adds |
 //! |---|---|---|
 //! | `std` | yes | `MainResult`, `MainError`, `WithSuggestion`, the `exit` module, `WithPath`, `DisplayPath`, `ResultExt::with_path` and `Auto`. Implies `alloc`. |
-//! | `alloc` | via `std` | `ManyErrors` and its layouts (`Tree`, `List`, `Bullets`, `Joined`), `ResultIteratorExt`, `Detached`, `ErrorExt::detach` and `ResultExt::erase`. |
+//! | `alloc` | via `std` | `ManyErrors` and its layouts (`Tree`, `List`, `Bullets`, `Joined`), `ResultIteratorExt` and `ResultExt::erase`. |
 //! | `serde` | no | `ErrorExt::serialize_chain`. |
 //! | `json` | no | The `Json` strategy. Implies `serde` and `alloc`. |
 //! | `miette7` | no | `miette::Diagnostic` for `WithContext` and `ManyErrors`. Implies `std`. |
@@ -46,8 +46,6 @@ extern crate alloc;
 
 mod compose;
 mod context;
-#[cfg(feature = "alloc")]
-mod detached;
 #[cfg(feature = "std")]
 pub mod exit;
 mod ext;
@@ -69,8 +67,6 @@ pub use compose::{
 #[cfg(feature = "std")]
 pub use context::{DisplayPath, WithPath};
 pub use context::{Located, ResultExt, WithContext};
-#[cfg(feature = "alloc")]
-pub use detached::Detached;
 pub use ext::ErrorExt;
 #[cfg(feature = "std")]
 pub use main_result::{MainError, MainResult, WithSuggestion};

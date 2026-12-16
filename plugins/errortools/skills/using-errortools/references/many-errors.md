@@ -19,7 +19,7 @@ Read this when building an aggregate by hand, grouping failures, picking a rende
 | `into_result(ok)` | `Ok(ok)` when empty, else `Err(self)` |
 | `is_empty()`, `len()` | `len` counts leaves recursively through groups |
 | `map(f)`, `map_labels(f)` | convert every leaf error or group label |
-| `detach_each()` | `ManyErrors<Detached, Box<str>>`, for sending across threads |
+| `map(\|e\| serde_error::Error::new(&e))` | owned `Clone + Send + Sync + 'static` leaves from the `serde-error` crate, for sending across threads; `map_labels(\|l\| l.to_string())` owns the labels |
 
 ```rust
 use errortools::{ManyErrors, ResultExt, ResultIteratorExt, WithContext};

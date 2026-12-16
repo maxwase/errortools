@@ -6,7 +6,7 @@ description: >
   Box<dyn Error>, error logging, exit codes, or the errortools crate. Routes to
   the right sub-skill: structured-error-handling for designing error types and
   source chains, using-errortools for MainResult / ExitResult / context /
-  ErrorExt / ManyErrors / Detached and for upgrading errortools 0.4 code to
+  ErrorExt / ManyErrors and for upgrading errortools 0.4 code to
   0.5, migrating-from-unstructured for moving away from anyhow or scattered
   unwraps. When in doubt, load this skill first.
 ---
@@ -30,7 +30,7 @@ errortools = "0.5"
 thiserror  = "2"
 ```
 
-errortools 0.5 needs Rust 1.100. It works in `no_std` with `default-features = false`. The `alloc` feature (implied by `std`) gates `ManyErrors` and `Detached`; `std` gates `MainResult`, `exit`, the path helpers (`WithPath`, `DisplayPath`, `with_path`) and `Auto`. Optional: `serde`, `json` (the `Json` strategy), `miette7`.
+errortools 0.5 needs Rust 1.100. It works in `no_std` with `default-features = false`. The `alloc` feature (implied by `std`) gates `ManyErrors`; `std` gates `MainResult`, `exit`, the path helpers (`WithPath`, `DisplayPath`, `with_path`) and `Auto`. Optional: `serde`, `json` (the `Json` strategy), `miette7`.
 
 ## References
 

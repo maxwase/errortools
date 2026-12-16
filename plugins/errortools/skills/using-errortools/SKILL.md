@@ -10,7 +10,7 @@ description: >
   Trigger on: MainResult, MainError, ExitResult, Exit, ResultExt,
   .context(, .with_context(, .with_path(, .located(, WithContext,
   WithPath, Located, ErrorExt, one_line(), chain(), pretty(), formatted(),
-  detach(), Detached, ManyErrors, collect_all, partition_results, Format trait,
+  ManyErrors, collect_all, partition_results, Format trait,
   OneLine, Chain, Pretty, Json, Tree, Joined, Auto, Suggest, Suggestion,
   WithSuggestion, Then, sources() -- even
   when only one is mentioned. See structured-error-handling for designing the
@@ -29,7 +29,7 @@ Values carry no strategy. The strategy is a type picked where the error is print
 | Report and exit with a chosen code | `exit::{Exit, ExitResult}` |
 | Attach a path, ID or attempt to an error | `.context(c)?` / `.with_context(\|\| c)?` / `.with_path(p)?` (`ResultExt`) producing `WithContext<C, E>` / `WithPath<P, E>` |
 | Print a chain where you cannot return it | `ErrorExt`: `.one_line()`, `.chain()`, `.pretty()`, `.formatted::<F>()` |
-| Move an error across a thread, task or channel | `.detach()` producing `Detached` |
+| Move an error across a thread, task or channel | the typed error if it is `Send + 'static`; else `Arc<E>` or `serde_error::Error::new(&e)` |
 | Report every failure of a batch | `ManyErrors<E, L = !>`, `collect_all` / `partition_results` (`ResultIteratorExt`) |
 | Show a recovery hint | `Suggest` + `MainResult<T, E, WithSuggestion>` |
 | House format | a tuple of strategies, or `impl Format<E>` |
@@ -144,20 +144,20 @@ if let Err(e) = do_thing() {
 
 These borrow the error, so it stays usable afterwards. `ErrorExt` also has `find_source::<T>()` for inspecting a chain; it needs a sized `'static` error (not `dyn Error` behind a borrow).
 
-## Crossing a thread, task or channel: `Detached`
+## Crossing a thread, task or channel
 
-A typed error is often not `Send`, not `Clone`, or not `'static`. `detach()` snapshots the `Display` text of every level into a `Detached`, which is `Send + Sync + 'static + Clone` and is itself an `Error` with the same chain, so it renders identically and fits a `#[source]` field.
+When the error type is already `Send + 'static`, send it as is and keep the types. For a cheap `Clone` of a typed error, wrap it in `Arc<E>`. When the error is not `Send`, not `Clone`, or not `'static`, take an owned copy with the `serde-error` crate: `serde_error::Error::new(&error)` captures the message of every level. The copy is `Clone + Send + Sync + 'static`, implements `Serialize` and `Deserialize`, and is itself an `Error` whose `source()` returns the next captured level, so it renders like the original and fits a `#[source]` field.
 
 ```rust
 #[derive(Debug, thiserror::Error)]
 enum Error {
     #[error("Worker failed")]
-    Worker(#[source] Detached),
+    Worker(#[source] serde_error::Error),
     #[error("Failed to join worker")]
     Join(#[source] tokio::task::JoinError),
 }
 
-let worker = tokio::spawn(async { "x".parse::<u32>().map_err(|e| JobError(e).detach()) });
+let worker = tokio::spawn(async { "x".parse::<u32>().map_err(|e| serde_error::Error::new(&JobError(e))) });
 worker.await.map_err(Error::Join)?.map_err(Error::Worker)?;
 ```
 
@@ -165,7 +165,7 @@ worker.await.map_err(Error::Join)?.map_err(Error::Worker)?;
 Error: Worker failed: Failed to parse job: invalid digit found in string
 ```
 
-The snapshot keeps text only, so the receiver cannot `match` on variants. When the error type is already `Send + 'static`, send it as is and keep the types. `.message()` and `.cause()` read a snapshot back. `Detached` has no public constructor; it only comes from `detach()`.
+The copy keeps text only, so the receiver cannot `match` on variants.
 
 ## Batches: `ManyErrors`
 

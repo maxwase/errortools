@@ -10,8 +10,8 @@ use crate::{Chain, Format, OneLine, Pretty, compose::isolated, sources};
 /// Renderers and source-chain lookups for every [`Error`].
 ///
 /// The renderers borrow the error, work on unsized errors such as
-/// `dyn Error`, and ignore formatter flags. `detach` and `serialize_chain`
-/// work on `dyn Error` too; `find_source` needs a sized error. The renderers'
+/// `dyn Error`, and ignore formatter flags. `serialize_chain` works on
+/// `dyn Error` too; `find_source` needs a sized error. The renderers'
 /// `Debug` output equals their `Display` output.
 ///
 /// ```
@@ -135,26 +135,6 @@ pub trait ErrorExt: Error {
         Self: Sized + 'static,
     {
         sources(self).find_map(|error| error.downcast_ref::<T>())
-    }
-
-    /// Copies the messages of the chain into an owned [`Detached`](crate::Detached).
-    ///
-    /// ```
-    /// use std::io;
-    ///
-    /// use errortools::ErrorExt;
-    ///
-    /// #[derive(Debug, thiserror::Error)]
-    /// #[error("failed to load config")]
-    /// struct LoadError(#[source] io::Error);
-    ///
-    /// let detached = LoadError(io::Error::other("disk full")).detach();
-    /// assert_eq!(detached.chain().to_string(), "failed to load config\n└─ disk full");
-    /// ```
-    #[must_use]
-    #[cfg(feature = "alloc")]
-    fn detach(&self) -> crate::Detached {
-        crate::Detached::capture(&self)
     }
 
     /// Serializes the source chain as a map:

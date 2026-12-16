@@ -213,33 +213,6 @@ impl core::marker::Unpin for errortools::ColonSpace
 impl core::marker::UnsafeUnpin for errortools::ColonSpace
 impl core::panic::unwind_safe::RefUnwindSafe for errortools::ColonSpace
 impl core::panic::unwind_safe::UnwindSafe for errortools::ColonSpace
-pub struct errortools::Detached
-impl errortools::Detached
-pub fn errortools::Detached::cause(&self) -> core::option::Option<&errortools::Detached>
-pub fn errortools::Detached::message(&self) -> &str
-impl core::clone::Clone for errortools::Detached
-pub fn errortools::Detached::clone(&self) -> Self
-impl core::cmp::Eq for errortools::Detached
-impl core::cmp::PartialEq for errortools::Detached
-pub fn errortools::Detached::eq(&self, &Self) -> bool
-impl core::error::Error for errortools::Detached
-pub fn errortools::Detached::source(&self) -> core::option::Option<&(dyn core::error::Error + 'static)>
-impl core::fmt::Debug for errortools::Detached
-pub fn errortools::Detached::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::fmt::Display for errortools::Detached
-pub fn errortools::Detached::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::hash::Hash for errortools::Detached
-pub fn errortools::Detached::hash<__H: core::hash::Hasher>(&self, &mut __H)
-impl core::marker::StructuralPartialEq for errortools::Detached
-impl core::marker::Forget for errortools::Detached
-impl core::marker::Freeze for errortools::Detached
-impl core::marker::Move for errortools::Detached
-impl core::marker::Send for errortools::Detached
-impl core::marker::Sync for errortools::Detached
-impl core::marker::Unpin for errortools::Detached
-impl core::marker::UnsafeUnpin for errortools::Detached
-impl core::panic::unwind_safe::RefUnwindSafe for errortools::Detached
-impl core::panic::unwind_safe::UnwindSafe for errortools::Detached
 pub struct errortools::DisplayPath<P>(_)
 impl<P> errortools::DisplayPath<P>
 pub const fn errortools::DisplayPath<P>::inner(&self) -> &P
@@ -464,7 +437,6 @@ impl<E, F> core::panic::unwind_safe::UnwindSafe for errortools::MainError<E, F> 
 pub struct errortools::ManyErrors<E, L>(_)
 impl<E, L> errortools::ManyErrors<E, L>
 pub fn errortools::ManyErrors<E, L>::check<T>(&mut self, core::result::Result<T, E>) -> core::option::Option<T>
-pub fn errortools::ManyErrors<E, L>::detach_each(&self) -> errortools::ManyErrors<errortools::Detached, alloc::boxed::Box<str>> where E: core::error::Error, L: core::fmt::Display
 pub fn errortools::ManyErrors<E, L>::into_result<T>(self, T) -> core::result::Result<T, Self>
 pub fn errortools::ManyErrors<E, L>::is_empty(&self) -> bool
 pub fn errortools::ManyErrors<E, L>::leaves(&self) -> impl core::iter::traits::iterator::Iterator<Item = &E> + use<'_, E, L>
@@ -809,7 +781,6 @@ impl<C, E> core::panic::unwind_safe::RefUnwindSafe for errortools::WithContext<C
 impl<C, E> core::panic::unwind_safe::UnwindSafe for errortools::WithContext<C, E> where C: core::panic::unwind_safe::UnwindSafe, E: core::panic::unwind_safe::UnwindSafe
 pub trait errortools::ErrorExt: core::error::Error
 pub fn errortools::ErrorExt::chain(&self) -> impl core::fmt::Display + core::fmt::Debug + use<'_, Self>
-pub fn errortools::ErrorExt::detach(&self) -> errortools::Detached
 pub fn errortools::ErrorExt::find_source<T: core::error::Error + 'static>(&self) -> core::option::Option<&T> where Self: core::marker::Sized + 'static
 pub fn errortools::ErrorExt::formatted<F: errortools::Format<Self>>(&self) -> impl core::fmt::Display + core::fmt::Debug + use<'_, Self, F>
 pub fn errortools::ErrorExt::one_line(&self) -> impl core::fmt::Display + core::fmt::Debug + use<'_, Self>
@@ -817,7 +788,6 @@ pub fn errortools::ErrorExt::pretty(&self) -> impl core::fmt::Display + core::fm
 pub fn errortools::ErrorExt::serialize_chain(&self) -> impl serde_core::ser::Serialize + use<'_, Self>
 impl<E: core::error::Error + ?core::marker::Sized> errortools::ErrorExt for E
 pub fn E::chain(&self) -> impl core::fmt::Display + core::fmt::Debug + use<'_, Self>
-pub fn E::detach(&self) -> errortools::Detached
 pub fn E::find_source<T: core::error::Error + 'static>(&self) -> core::option::Option<&T> where Self: core::marker::Sized + 'static
 pub fn E::formatted<F: errortools::Format<Self>>(&self) -> impl core::fmt::Display + core::fmt::Debug + use<'_, Self, F>
 pub fn E::one_line(&self) -> impl core::fmt::Display + core::fmt::Debug + use<'_, Self>

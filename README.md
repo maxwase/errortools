@@ -76,7 +76,7 @@ Error: cannot load config
 
 Without exit codes, use `MainResult<T, E, F>`: it prints the same way and exits with code 1. `ExitError` exits the process when it is dropped on the main thread after it was rendered. To log an `ExitError` and keep running, log `error.inner()` instead.
 
-`E` must implement `Error`, and std's `Box<dyn Error>` does not, so `MainResult<(), Box<dyn Error + Send + Sync>>` does not compile. Use a typed error, or return `MainResult<(), Detached>` and convert the box with `.map_err(|e| e.detach())?`.
+`E` must implement `Error`, and std's `Box<dyn Error>` does not, so `MainResult<(), Box<dyn Error + Send + Sync>>` does not compile. Use a typed error, or wrap the box in your own error type: a `thiserror` field `#[source] Box<dyn Error + Send + Sync>` keeps the whole chain.
 
 The layout is fixed by the type. To choose it at runtime (for example with a `--json` flag), render with `formatted::<F>()` yourself and return `ExitCode`.
 
@@ -383,7 +383,7 @@ Render with `error.one_line()`, `error.chain()`, `error.pretty()` or `error.form
 
 ## Works with anyhow, eyre and miette
 
-Their report types deref to `dyn Error` (miette: `dyn Diagnostic`), so the `ErrorExt` methods that work on `dyn Error` work through a deref: `one_line`, `chain`, `pretty`, `formatted`, `detach` and `serialize_chain`.
+Their report types deref to `dyn Error` (miette: `dyn Diagnostic`), so the `ErrorExt` methods that work on `dyn Error` work through a deref: `one_line`, `chain`, `pretty`, `formatted` and `serialize_chain`.
 
 ```rust,ignore
 eprintln!("{}", (*report).one_line());
@@ -426,7 +426,7 @@ The crate never writes ANSI escape codes.
 | Feature | Default | Adds |
 |---|---|---|
 | `std` | yes | `MainResult`, `MainError`, `WithSuggestion`, `exit`, `with_path`, `WithPath`, `DisplayPath`, `Auto`. Implies `alloc`. |
-| `alloc` | via `std` | `ManyErrors` and its layouts, `ResultIteratorExt`, `Detached`, `detach`, `erase`. |
+| `alloc` | via `std` | `ManyErrors` and its layouts, `ResultIteratorExt`, `erase`. |
 | `serde` | no | `ErrorExt::serialize_chain`. |
 | `json` | no | The `Json` strategy. Implies `serde` and `alloc`. |
 | `miette7` | no | `miette::Diagnostic` for `WithContext` and `ManyErrors`. Implies `std`. |

@@ -50,7 +50,7 @@ The model change: values no longer carry a strategy. Wrappers lost their `F` par
 | `Node::Group(g)` with `g.context`, `g.errors` | `Node::Group(label, errors)` |
 | `errortools::many_errors::{Iter, IterMut, IntoIter}` | `errs.nodes()`, `errs.leaves()`, `IntoIterator` |
 | `ErrorCount`, `LeafChain`, `NO_ERRORS`, `indent::*`, `Repeat` | removed; write the text directly |
-| `Detached::new(msg).with_source(..)` | removed; `Detached` comes only from `e.detach()` |
+| `Detached`, `e.detach()`, `Detached::new(msg).with_source(..)` | removed; `serde_error::Error::new(&e)` from the `serde-error` crate for an owned copy, `Arc<E>` for a cheap `Clone` |
 | exit code other than 1 | `impl exit::Exit for E` + `fn main() -> exit::ExitResult<T, E>` |
 
 ## Behaviour changes that compile silently
