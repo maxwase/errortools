@@ -2,9 +2,9 @@
 
 mod common;
 
-use errortools::{Ascii, Chain, ErrorExt};
+use errortools::{Ascii, Chain, ErrorExt, ResultExt};
 
-use common::chain_fixtures;
+use common::{chain_fixtures, msg};
 
 /// Asserts `rendered` against the snapshot `tests/snapshots/{name}.snap`.
 fn golden(name: &str, rendered: String) {
@@ -75,4 +75,27 @@ fn many_strategies() {
             errors.formatted::<Bullets>().to_string(),
         );
     }
+}
+
+/// 1. Wrap `msg(["read failed", "disk full"])` in the context `"loading config"`.
+/// 2. Render it with `one_line` and compare it to the `with_context.one_line` snapshot.
+#[test]
+fn with_context_one_line() {
+    let error = Err::<(), _>(msg(&["read failed", "disk full"]))
+        .with_context("loading config")
+        .unwrap_err();
+
+    golden("with_context.one_line", error.one_line().to_string());
+}
+
+/// 1. Wrap `msg(["read failed", "disk full"])` in the path `cfg/a.toml` with `with_path`.
+/// 2. Render it with `chain` and compare it to the `with_path.chain` snapshot.
+#[cfg(feature = "std")]
+#[test]
+fn with_path_chain() {
+    let error = Err::<(), _>(msg(&["read failed", "disk full"]))
+        .with_path("cfg/a.toml")
+        .unwrap_err();
+
+    golden("with_path.chain", error.chain().to_string());
 }

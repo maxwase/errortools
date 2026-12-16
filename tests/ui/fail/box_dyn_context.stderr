@@ -1,0 +1,22 @@
+error[E0599]: the method `with_context` exists for enum `Result<(), Box<dyn std::error::Error + Send + Sync>>`, but its trait bounds were not satisfied
+ --> tests/ui/fail/box_dyn_context.rs:9:33
+  |
+9 |       let _ = Err::<(), _>(boxed).with_context("ctx");
+  |                                   ^^^^^^^^^^^^ method cannot be called due to unsatisfied trait bounds
+  |
+ ::: $RUST/alloc/src/boxed.rs
+  |
+  | / pub struct Box<
+  | |     T: ?Sized,
+  | |     #[stable(feature = "allocator_api", since = "1.100.0")] A: Allocator = Global,
+  | | >(Unique<T>, A);
+  | |_- doesn't satisfy `_: Error`
+  |
+ ::: $RUST/core/src/result.rs
+  |
+  |   pub enum Result<T, E> {
+  |   --------------------- doesn't satisfy `_: ResultExt<(), Box<dyn Error + Send + Sync>>`
+  |
+  = note: the following trait bounds were not satisfied:
+          `Box<dyn std::error::Error + Send + Sync>: std::error::Error`
+          which is required by `Result<(), Box<dyn std::error::Error + Send + Sync>>: ResultExt<(), Box<dyn std::error::Error + Send + Sync>>`

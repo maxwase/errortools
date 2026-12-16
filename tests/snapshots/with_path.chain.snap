@@ -1,0 +1,7 @@
+---
+source: tests/golden.rs
+expression: rendered
+---
+cfg/a.toml
+└─ read failed
+   └─ disk full
