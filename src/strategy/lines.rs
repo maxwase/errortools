@@ -2,14 +2,17 @@
 
 use core::fmt::{self, Display, Write};
 
-/// Most distinct whitespace runs [`TrimEnd`] holds back before it writes them.
+/// Most distinct whitespace runs [`TrimEnd`] holds back before it writes
+/// them, in builds without `alloc`.
+#[cfg(not(feature = "alloc"))]
 const HELD_RUNS: usize = 8;
 
 /// A [`fmt::Write`] adapter that holds back whitespace and drops it at the
 /// end of each line and at the end of the output.
 ///
-/// A `\r` before `\n` is whitespace, so `\r\n` becomes `\n`. More than
-/// [`HELD_RUNS`] alternating whitespace runs in a row are written out.
+/// A `\r` before `\n` is whitespace, so `\r\n` becomes `\n`. With `alloc`,
+/// any amount of whitespace is held. Without it, more than `HELD_RUNS`
+/// alternating whitespace runs in a row are written out.
 pub(crate) struct TrimEnd<'a, W: ?Sized> {
     out: &'a mut W,
     held: Held,
@@ -58,13 +61,43 @@ impl<W: Write + ?Sized> Write for TrimEnd<'_, W> {
     }
 }
 
+/// Whitespace held back by [`TrimEnd`].
+#[cfg(feature = "alloc")]
+#[derive(Default)]
+struct Held {
+    text: alloc::string::String,
+}
+
+#[cfg(feature = "alloc")]
+impl Held {
+    /// Holds `c`.
+    fn hold(&mut self, c: char, _out: &mut (impl Write + ?Sized)) -> fmt::Result {
+        self.text.push(c);
+        Ok(())
+    }
+
+    /// Writes the held whitespace to `out` and forgets it.
+    fn release(&mut self, out: &mut (impl Write + ?Sized)) -> fmt::Result {
+        out.write_str(&self.text)?;
+        self.discard();
+        Ok(())
+    }
+
+    /// Forgets the held whitespace.
+    fn discard(&mut self) {
+        self.text.clear();
+    }
+}
+
 /// Whitespace held back by [`TrimEnd`], as runs of one repeated char.
+#[cfg(not(feature = "alloc"))]
 #[derive(Default)]
 struct Held {
     runs: [(char, usize); HELD_RUNS],
     len: usize,
 }
 
+#[cfg(not(feature = "alloc"))]
 impl Held {
     /// Holds `c`, writing the held runs to `out` first when no slot is free.
     fn hold(&mut self, c: char, out: &mut (impl Write + ?Sized)) -> fmt::Result {
@@ -158,6 +191,14 @@ mod tests {
         out
     }
 
+    /// Expected output for `"a"` followed by nine alternating whitespace runs.
+    #[cfg(feature = "alloc")]
+    const TRIMMED_NINE_RUNS: &str = "a";
+    /// Expected output for `"a"` followed by nine alternating whitespace runs:
+    /// the first eight runs are written out.
+    #[cfg(not(feature = "alloc"))]
+    const TRIMMED_NINE_RUNS: &str = "a \t \t \t \t";
+
     /// Write pieces through `TrimEnd` and expect trailing whitespace dropped and inner whitespace kept.
     #[test]
     fn trim_end_drops_only_trailing_whitespace() {
@@ -192,6 +233,11 @@ mod tests {
                 name: "mixed runs kept",
                 pieces: &["a \t \t", "b"],
                 expected: "a \t \tb",
+            },
+            TestCase {
+                name: "nine alternating runs at end",
+                pieces: &["a \t \t \t \t \t"],
+                expected: TRIMMED_NINE_RUNS,
             },
             TestCase {
                 name: "leading whitespace kept",
