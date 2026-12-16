@@ -145,7 +145,7 @@ Read these first: the compiler does not flag them.
 | `WithPath<C, E>` | `WithPath<P, E>`; build it with `result.with_path(path)` |
 | `ContextField`, `ErrorField`, `ContextPath` | removed |
 | `Colon`, `PathColon` | removed; `WithContext` and `WithPath` always render as `context: error` in `OneLine` |
-| `ResultExt::context(c)` | `ResultExt::with_context(c)`. 0.5 needs `E: Error` and `C: Display`, so `Result<_, String>` no longer works. |
+| `ResultExt::context(c)` | `ResultExt::with_context(c)`. 0.5 needs `E: Error` and `C: Display`, so `Result<_, String>` no longer works. `anyhow::Context` and the context traits of eyre and snafu also have `with_context`: with one of them in scope too, the call fails with E0034, so write `ResultExt::with_context(result, c)`. |
 | `ResultExt::with_context(\|\| c)` | `ResultExt::with_context_lazy(\|\| c)` |
 
 ## [0.4.0] - 2026-11-13

@@ -39,6 +39,12 @@ mod sealed {
 ///     .unwrap_err();
 /// assert_eq!(error.one_line().to_string(), "parsing the port: invalid digit found in string");
 /// ```
+///
+/// `anyhow::Context` and the context traits of eyre and snafu also have a
+/// `with_context` method. With one of them and `ResultExt` both in scope,
+/// `result.with_context(c)` fails with E0034 at the call site. Importing
+/// either trait as `_` does not help. Call the method as a function instead:
+/// `ResultExt::with_context(result, c)`.
 pub trait ResultExt<T, E: Error>: sealed::Sealed {
     /// Wraps the error in a [`WithContext`] with `context`.
     ///
