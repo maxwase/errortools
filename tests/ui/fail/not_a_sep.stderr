@@ -1,0 +1,25 @@
+error[E0277]: `String` is not a separator
+ --> tests/ui/fail/not_a_sep.rs:6:27
+  |
+6 |     let _ = format!("{}", Formatted::<_, String>::new("x"));
+  |                      --   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the trait `Sep` is not implemented for `String`
+  |                      |
+  |                      required by this formatting parameter
+  |
+  = note: implement `Sep` with `const SEP: &'static str`
+help: the following other types implement trait `Sep`
+ --> src/compose/sep.rs
+  |
+  | impl Sep for ColonSpace {
+  | ^^^^^^^^^^^^^^^^^^^^^^^ `ColonSpace`
+...
+  | impl Sep for SemicolonSpace {
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^ `SemicolonSpace`
+...
+  | impl Sep for NewLine {
+  | ^^^^^^^^^^^^^^^^^^^^ `NewLine`
+...
+  | impl Sep for Space {
+  | ^^^^^^^^^^^^^^^^^^ `errortools::Space`
+  = note: required for `String` to implement `Format<&str>`
+  = note: required for `Formatted<&str, String>` to implement `std::fmt::Display`

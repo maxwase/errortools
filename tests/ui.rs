@@ -1,1 +1,10 @@
-//! Compile-fail UI tests.
+//! Compile-pass and compile-fail UI tests.
+
+/// 1. Compile every case in `tests/ui/pass` and expect success.
+/// 2. Compile every case in `tests/ui/fail` and expect the stored `.stderr`.
+#[test]
+fn ui() {
+    let t = trybuild::TestCases::new();
+    t.pass("tests/ui/pass/*.rs");
+    t.compile_fail("tests/ui/fail/*.rs");
+}
