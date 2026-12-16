@@ -1,5 +1,5 @@
 error[E0277]: the strategy `(AsDisplay, String)` cannot format `&str`
- --> tests/ui/fail/not_a_sep_in_tuple.rs:6:27
+ --> tests/ui/fail/tuple_element_not_format.rs:6:27
   |
 6 |     let _ = format!("{}", Formatted::<_, (AsDisplay, String)>::new("x"));
   |                      --   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `(AsDisplay, String)` does not implement `Format<&str>`

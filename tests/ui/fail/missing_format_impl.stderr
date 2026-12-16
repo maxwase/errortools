@@ -1,14 +1,23 @@
-error[E0599]: `Formatted<MyErr, MyStrat>` doesn't implement `std::fmt::Display`
-  --> tests/ui/fail/missing_format_impl.rs:10:53
+error[E0277]: the strategy `MyStrat` cannot format `MyErr`
+  --> tests/ui/fail/missing_format_impl.rs:10:27
    |
-10 |     let _ = Formatted::<MyErr, MyStrat>::new(MyErr).to_string();
-   |                                                     ^^^^^^^^^ method cannot be called on `Formatted<MyErr, MyStrat>` due to unsatisfied trait bounds
+10 |     let _ = format!("{}", Formatted::<MyErr, MyStrat>::new(MyErr));
+   |                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `MyStrat` does not implement `Format<MyErr>`
    |
-  ::: src/compose/mod.rs
+help: the trait `Format<MyErr>` is not implemented for `MyStrat`
+  --> tests/ui/fail/missing_format_impl.rs:7:1
    |
-   | pub struct Formatted<T, F = OneLine>(T, PhantomData<fn() -> F>);
-   | ------------------------------------ doesn't satisfy `Formatted<MyErr, MyStrat>: ToString` or `Formatted<MyErr, MyStrat>: std::fmt::Display`
-   |
-   = note: the following trait bounds were not satisfied:
-           `Formatted<MyErr, MyStrat>: std::fmt::Display`
-           which is required by `Formatted<MyErr, MyStrat>: ToString`
+ 7 | struct MyStrat;
+   | ^^^^^^^^^^^^^^
+   = note: implement `Format<MyErr>` for `MyStrat`, or pick a strategy that supports this type
+   = help: the following other types implement trait `Format<T>`:
+             `(A, B)` implements `Format<T>`
+             `(A, B, C)` implements `Format<T>`
+             `(A, B, C, D)` implements `Format<T>`
+             `(A, B, C, D, E)` implements `Format<T>`
+             `(A, B, C, D, E, F)` implements `Format<T>`
+             `AsDisplay` implements `Format<T>`
+             `OneLine` implements `Format<E>`
+             `Then<S, R>` implements `Format<T>`
+           and $N others
+   = note: required for `Formatted<MyErr, MyStrat>` to implement `std::fmt::Display`

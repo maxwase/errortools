@@ -1,5 +1,5 @@
 error[E0277]: the strategy `String` cannot format `&str`
- --> tests/ui/fail/not_a_sep.rs:6:27
+ --> tests/ui/fail/strategy_not_format.rs:6:27
   |
 6 |     let _ = format!("{}", Formatted::<_, String>::new("x"));
   |                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `String` does not implement `Format<&str>`

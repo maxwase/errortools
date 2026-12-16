@@ -126,32 +126,17 @@ impl<T, F> Formatted<T, F> {
     }
 }
 
+/// Renders through `F` on a fresh formatter, so outer flags are ignored.
 impl<T, F: Format<T>> fmt::Display for Formatted<T, F> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        F::fmt(&self.0, f)
+        write!(f, "{}", fmt::from_fn(|f| F::fmt(&self.0, f)))
     }
 }
 
+/// Same output as [`fmt::Display`].
 impl<T, F: Format<T>> fmt::Debug for Formatted<T, F> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        F::fmt(&self.0, f)
-    }
-}
-
-/// Borrows a value and displays it through the strategy `F` on a fresh
-/// formatter.
-pub(crate) struct Render<'a, T: ?Sized, F>(&'a T, PhantomData<fn() -> F>);
-
-impl<'a, T: ?Sized, F> Render<'a, T, F> {
-    /// Borrows `value` for rendering through `F`.
-    pub(crate) const fn new(value: &'a T) -> Self {
-        Render(value, PhantomData)
-    }
-}
-
-impl<T: ?Sized, F: Format<T>> fmt::Display for Render<'_, T, F> {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        F::fmt(self.0, f)
+        fmt::Display::fmt(self, f)
     }
 }
 
@@ -166,5 +151,56 @@ mod tests {
         let formatted = Formatted::<_, (AsDisplay, ColonSpace, AsDisplay)>::new("x");
 
         assert_eq!(format!("{formatted:?}"), formatted.to_string());
+    }
+
+    /// 1. Render `"x"` with `{:>10}` and `{:>10?}` through `AsDisplay`, a tuple and a top-level `Then`.
+    /// 2. Expect no padding.
+    #[test]
+    fn formatted_ignores_formatter_flags() {
+        use crate::{NewLine, Then};
+
+        struct TestCase {
+            name: &'static str,
+            display: String,
+            debug: String,
+            expected: &'static str,
+        }
+
+        let as_display = Formatted::<_, AsDisplay>::new("x");
+        let tuple = Formatted::<_, (AsDisplay, ColonSpace, AsDisplay)>::new("x");
+        let then = Formatted::<_, Then<NewLine, AsDisplay>>::new("x");
+        let test_cases = [
+            TestCase {
+                name: "as display",
+                display: format!("{as_display:>10}"),
+                debug: format!("{as_display:>10?}"),
+                expected: "x",
+            },
+            TestCase {
+                name: "tuple",
+                display: format!("{tuple:>10}"),
+                debug: format!("{tuple:>10?}"),
+                expected: "x: x",
+            },
+            TestCase {
+                name: "top-level then",
+                display: format!("{then:>10}"),
+                debug: format!("{then:>10?}"),
+                expected: "\nx",
+            },
+        ];
+
+        for test_case in test_cases {
+            assert_eq!(
+                test_case.display, test_case.expected,
+                "Test case: {}",
+                test_case.name
+            );
+            assert_eq!(
+                test_case.debug, test_case.expected,
+                "Test case: {}",
+                test_case.name
+            );
+        }
     }
 }

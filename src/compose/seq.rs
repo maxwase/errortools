@@ -12,7 +12,7 @@ use core::{
 
 use derive_where::derive_where;
 
-use super::{Format, Render};
+use super::Format;
 
 /// [`Format`] strategy that writes nothing.
 ///
@@ -72,7 +72,7 @@ where
             pending: true,
             sep: PhantomData,
         };
-        write!(writer, "{}", Render::<T, R>::new(value))
+        write!(writer, "{}", fmt::from_fn(|f| R::fmt(value, f)))
     }
 }
 
@@ -93,7 +93,7 @@ impl<T: ?Sized, S: Format<T>> Write for SepFirst<'_, '_, T, S> {
 
         if self.pending {
             self.pending = false;
-            S::fmt(self.value, self.inner)?;
+            write!(self.inner, "{}", fmt::from_fn(|f| S::fmt(self.value, f)))?;
         }
 
         self.inner.write_str(s)
@@ -105,7 +105,7 @@ macro_rules! impl_tuple_format {
     ($($E:ident),+) => {
         impl<T: ?Sized, $($E: Format<T>),+> Format<T> for ($($E,)+) {
             fn fmt(value: &T, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-                $(write!(f, "{}", Render::<T, $E>::new(value))?;)+
+                $(write!(f, "{}", fmt::from_fn(|f| $E::fmt(value, f)))?;)+
                 Ok(())
             }
         }
@@ -124,27 +124,22 @@ mod tests {
 
     use super::*;
 
+    const X: &str = "x";
+    const X_COLON_X: &str = "x: x";
+
     /// Render `"x"` through `(AsDisplay, Then<NewLine, Empty>)` and expect `"x"`.
     #[test]
     fn then_skips_sep_when_right_empty() {
-        let rendered = Formatted::<_, (AsDisplay, Then<NewLine, Empty>)>::new("x").to_string();
+        let rendered = Formatted::<_, (AsDisplay, Then<NewLine, Empty>)>::new(X).to_string();
 
-        assert_eq!(rendered, "x");
+        assert_eq!(rendered, X);
     }
 
     /// Render `"x"` through `(AsDisplay, ColonSpace, AsDisplay)` and expect `"x: x"`.
     #[test]
     fn tuple_runs_in_sequence() {
-        let rendered = Formatted::<_, (AsDisplay, ColonSpace, AsDisplay)>::new("x").to_string();
+        let rendered = Formatted::<_, (AsDisplay, ColonSpace, AsDisplay)>::new(X).to_string();
 
-        assert_eq!(rendered, "x: x");
-    }
-
-    /// Render `"x"` through a tuple with width 10 and expect no padding.
-    #[test]
-    fn tuple_ignores_outer_flags() {
-        let formatted = Formatted::<_, (AsDisplay, ColonSpace, AsDisplay)>::new("x");
-
-        assert_eq!(format!("{formatted:>10}"), "x: x");
+        assert_eq!(rendered, X_COLON_X);
     }
 }

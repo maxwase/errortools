@@ -7,5 +7,5 @@ struct MyErr;
 struct MyStrat;
 
 fn main() {
-    let _ = Formatted::<MyErr, MyStrat>::new(MyErr).to_string();
+    let _ = format!("{}", Formatted::<MyErr, MyStrat>::new(MyErr));
 }
