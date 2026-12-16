@@ -263,4 +263,28 @@ proptest! {
 
         prop_assert!(!rendered.contains(['\n', '\r']), "{rendered:?}");
     }
+
+    /// 1. Render a generated `ManyErrors` whose messages hold spaces, `\n` and `\r` with `Tree`, `List` and `Bullets`.
+    /// 2. Split each output on `\n`.
+    /// 3. Expect no line to end in whitespace.
+    #[test]
+    fn law_no_trailing_ws_many(shapes in shapes("[a-z \n\r]{0,6}")) {
+        use errortools::{Bullets, List, Tree};
+
+        let errors = build(&shapes).errors;
+        let rendered_all = [
+            ("tree", errors.formatted::<Tree>().to_string()),
+            ("list", errors.formatted::<List>().to_string()),
+            ("bullets", errors.formatted::<Bullets>().to_string()),
+        ];
+
+        for (name, rendered) in rendered_all {
+            prop_assert!(
+                rendered.split('\n').all(|line| !line.ends_with(char::is_whitespace)),
+                "{}: {:?}",
+                name,
+                rendered
+            );
+        }
+    }
 }
